@@ -26,7 +26,7 @@ from gi.repository import GLib, GObject
 from .. import config
 from ..api import gpodder, http
 from ..api.rss_parser import FeedError
-from ..i18n import _
+from ..i18n import _, ngettext
 from ..utils import tasks
 from .secrets import FILE, KEYRING, CredentialStore
 
@@ -53,11 +53,11 @@ class SyncSummary:
     def describe(self) -> str:
         parts = []
         if self.added:
-            parts.append(_("{n} programa(s) novo(s)").format(n=self.added))
+            parts.append(ngettext("{n} programa novo", "{n} programas novos", self.added).format(n=self.added))
         if self.removed:
-            parts.append(_("{n} removido(s)").format(n=self.removed))
+            parts.append(ngettext("{n} removido", "{n} removidos", self.removed).format(n=self.removed))
         if self.applied:
-            parts.append(_("{n} episódio(s) atualizado(s)").format(n=self.applied))
+            parts.append(ngettext("{n} episódio atualizado", "{n} episódios atualizados", self.applied).format(n=self.applied))
         return ", ".join(parts)
 
 

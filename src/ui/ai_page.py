@@ -6,9 +6,9 @@ from gi.repository import Adw, GLib, Gtk
 
 from ..api import openrouter
 from ..core.ai import FILE, mask_key_hint
-from ..i18n import _
+from ..i18n import _, ngettext
 from ..utils import tasks
-from ..utils.time_format import format_duration
+from ..utils.time_format import format_duration, localize_decimal
 from .helpers import get_app, label
 from .sync_page import busy_button, link_row, open_uri
 
@@ -16,11 +16,9 @@ _CUSTOM = "__custom__"
 
 
 def _format_usd(amount: float) -> str:
-    if amount <= 0:
-        return "US$ 0,00"
-    if amount < 0.01:
-        return f"US$ {amount:.4f}".replace(".", ",")
-    return f"US$ {amount:.2f}".replace(".", ",")
+    amount = max(0, amount or 0)
+    number = f"{amount:.4f}" if 0 < amount < 0.01 else f"{amount:.2f}"
+    return _("US$ {amount}").format(amount=localize_decimal(number))
 
 
 class AIPage(Adw.PreferencesPage):
@@ -78,7 +76,7 @@ class AIPage(Adw.PreferencesPage):
         box.append(label(_("Transcrição ao vivo e estudo de idiomas"), ("title-2",),
                          xalign=0.5, wrap=True))
         box.append(label(_("Conecte sua própria conta do OpenRouter para transcrever episódios "
-                           "em tempo real, ver tradução bilíngue e estudar expressões em inglês. "
+                           "em tempo real, ver tradução bilíngue e estudar expressões. "
                            "Totalmente opcional: feeds com transcrição nativa já funcionam grátis."),
                          ("dim-label",), xalign=0.5, wrap=True))
         hero.add(box)
@@ -241,7 +239,7 @@ class AIPage(Adw.PreferencesPage):
 
         stt_ids = [m[0] for m in openrouter.STT_MODELS] + [_CUSTOM]
         stt_labels = [m[1] for m in openrouter.STT_MODELS] + [_("Personalizado…")]
-        self._stt_descs = {m[0]: m[2] for m in openrouter.STT_MODELS}
+        self._stt_descs = {m[0]: _(m[2]) for m in openrouter.STT_MODELS}
         self.stt_combo = Adw.ComboRow(title=_("Modelo de transcrição"),
                                       model=Gtk.StringList.new(stt_labels))
         cur_stt = self.ai.stt_model
@@ -285,7 +283,7 @@ class AIPage(Adw.PreferencesPage):
 
         study_ids = [m[0] for m in openrouter.STUDY_MODELS] + [_CUSTOM]
         study_labels = [m[1] for m in openrouter.STUDY_MODELS] + [_("Personalizado…")]
-        self._study_descs = {m[0]: m[2] for m in openrouter.STUDY_MODELS}
+        self._study_descs = {m[0]: _(m[2]) for m in openrouter.STUDY_MODELS}
         self.study_combo = Adw.ComboRow(title=_("Modelo de estudo"),
                                         model=Gtk.StringList.new(study_labels))
         cur_study = self.ai.study_model
@@ -367,7 +365,7 @@ class AIPage(Adw.PreferencesPage):
             _("Sessão: {s} · Total: {t} · Áudio transcrito: {d}").format(s=session, t=total, d=dur))
         count = self.db.count_transcribed_episodes()
         self.cache_row.set_subtitle(
-            _("{n} episódios em cache").format(n=count) if count != 1 else _("1 episódio em cache"))
+            ngettext("1 episódio em cache", "{n} episódios em cache", count).format(n=count))
 
     def _update_stt_subtitle(self, model_id: str) -> None:
         if model_id == _CUSTOM:

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gsk, Gtk
 
-from ...i18n import _
+from ...api import genres
+from ...i18n import N_, _
 from ...utils import colors
 from ...utils.text import html_to_text
 from ...utils.time_format import format_long_date, format_time_left
@@ -14,9 +15,9 @@ from ..helpers import clear, get_app, label, status_page
 from .base import ViewPage
 
 BATCH = 40
-FILTERS = (("all", "Todos"), ("unplayed", "Não ouvidos"), ("downloaded", "Baixados"))
+FILTERS = (("all", N_("Todos")), ("unplayed", N_("Não ouvidos")), ("downloaded", N_("Baixados")))
 # Apple Podcasts' episode order choices (ShelfKit "Newest First" / "Oldest First").
-ORDERS = (("newest", "Mais Recentes Primeiro"), ("oldest", "Mais Antigos Primeiro"))
+ORDERS = (("newest", N_("Mais Recentes Primeiro")), ("oldest", N_("Mais Antigos Primeiro")))
 
 
 def _rgba(rgb: colors.RGB, alpha: float) -> Gdk.RGBA:
@@ -210,8 +211,9 @@ class PodcastDetailPage(ViewPage):
         self.podcast = podcast
         self.set_title(podcast.title)
         self.cover.set_source(podcast.artwork_url, podcast.title, podcast.accent_color)
-        self.eyebrow.set_text((podcast.genre or "").upper())
-        self.eyebrow.set_visible(bool(podcast.genre))
+        genre = genres.display_genre(podcast.genre_id, podcast.genre)
+        self.eyebrow.set_text(genre.upper())
+        self.eyebrow.set_visible(bool(genre))
         self.title_label.set_text(podcast.title)
         self.author.set_text(podcast.author)
         self.author.set_visible(bool(podcast.author))

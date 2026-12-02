@@ -12,6 +12,7 @@ from pathlib import Path
 
 from gi.repository import GObject
 
+from ..i18n import _
 from .. import config
 from ..api import http
 from ..models import Episode
@@ -134,7 +135,7 @@ class DownloadManager(GObject.Object):
                         self._progress[episode.id] = fraction
                         tasks.idle(self.emit, "progress", episode.id, fraction)
             if received == 0:
-                raise http.NetworkError("Arquivo vazio")
+                raise http.NetworkError(_("Arquivo vazio"))
             partial.replace(target)
             self.db.set_download(episode.id, "done", str(target), received)
             tasks.idle(self._finish, episode.id, None)

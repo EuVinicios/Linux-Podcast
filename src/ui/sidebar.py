@@ -9,21 +9,21 @@ from __future__ import annotations
 
 from gi.repository import Adw, Gtk, Pango
 
-from ..i18n import _
+from ..i18n import N_, _
 
 SECTIONS: list[tuple[str, list[tuple[str, str, str]]]] = [
-    ("Descobrir", [
-        ("listen-now", "Início", "go-home-symbolic"),
-        ("explore", "Novidades", "view-app-grid-symbolic"),
-        ("charts", "Top Charts", "podflow-chart-symbolic"),
-        ("search", "Buscar", "system-search-symbolic"),
+    (N_("Descobrir"), [
+        ("listen-now", N_("Início"), "go-home-symbolic"),
+        ("explore", N_("Novidades"), "view-app-grid-symbolic"),
+        ("charts", N_("Top Charts"), "podflow-chart-symbolic"),
+        ("search", N_("Buscar"), "system-search-symbolic"),
     ]),
-    ("Biblioteca", [
-        ("following", "Podcasts", "view-grid-symbolic"),
-        ("saved", "Salvos", "starred-symbolic"),
-        ("downloads", "Downloads", "folder-download-symbolic"),
-        ("latest", "Últimos Episódios", "view-list-symbolic"),
-        ("history", "Reproduções Recentes", "document-open-recent-symbolic"),
+    (N_("Biblioteca"), [
+        ("following", N_("Podcasts"), "view-grid-symbolic"),
+        ("saved", N_("Salvos"), "starred-symbolic"),
+        ("downloads", N_("Downloads"), "folder-download-symbolic"),
+        ("latest", N_("Últimos Episódios"), "view-list-symbolic"),
+        ("history", N_("Reproduções Recentes"), "document-open-recent-symbolic"),
     ]),
 ]
 

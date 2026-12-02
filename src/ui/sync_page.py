@@ -8,7 +8,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from ..api import gpodder, http
 from ..core.secrets import FILE
-from ..i18n import _
+from ..i18n import N_, _
 from ..utils import tasks
 from ..utils.time_format import format_relative
 from .helpers import get_app, label
@@ -18,17 +18,17 @@ LOGIN_TIMEOUT = 15 * 60
 PROVIDERS = {
     gpodder.GPODDER_NET: {
         "title": "gpodder.net",
-        "subtitle": _("Gratuito e de código aberto · recomendado"),
+        "subtitle": N_("Gratuito e de código aberto · recomendado"),
         "icon": "network-server-symbolic",
     },
     gpodder.NEXTCLOUD: {
         "title": "Nextcloud",
-        "subtitle": _("Na sua própria nuvem, com o app GPodder Sync"),
+        "subtitle": N_("Na sua própria nuvem, com o app GPodder Sync"),
         "icon": "folder-remote-symbolic",
     },
     gpodder.CUSTOM: {
-        "title": _("Outro servidor"),
-        "subtitle": _("oPodSync, mygpo ou outro compatível com o gPodder"),
+        "title": N_("Outro servidor"),
+        "subtitle": N_("oPodSync, mygpo ou outro compatível com o gPodder"),
         "icon": "preferences-system-network-symbolic",
     },
 }
@@ -123,7 +123,7 @@ class SyncPage(Adw.PreferencesPage):
             description=_("O PodFlow usa o protocolo aberto do gPodder: seus dados vão só "
                           "para o servidor que você escolher."))
         for provider, info in PROVIDERS.items():
-            row = Adw.ActionRow(title=info["title"], subtitle=info["subtitle"],
+            row = Adw.ActionRow(title=_(info["title"]), subtitle=_(info["subtitle"]),
                                 activatable=True)
             row.add_prefix(Gtk.Image(icon_name=info["icon"]))
             row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
@@ -228,7 +228,7 @@ class LoginPage(Adw.NavigationPage):
 
     def __init__(self, dialog: Adw.PreferencesDialog, provider: str):
         info = PROVIDERS[provider]
-        super().__init__(title=_("Entrar no {service}").format(service=info["title"])
+        super().__init__(title=_("Entrar no {service}").format(service=_(info["title"]))
                          if provider != gpodder.CUSTOM else _("Entrar no servidor"))
         self.dialog = dialog
         self.provider = provider

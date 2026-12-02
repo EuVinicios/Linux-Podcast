@@ -57,6 +57,16 @@ Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
 | **Modo Bilíngue** | **Sincronização** | **Celular / janela estreita** |
 | <img src="data/screenshots/study.png" width="280" alt="Transcrição com tradução frase a frase"> | <img src="data/screenshots/sync.png" width="280" alt="Sincronização"> | <img src="data/screenshots/narrow-podcast.png" width="120" alt="Layout estreito"> |
 
+## Idiomas e guia de uso
+
+O PodFlow está disponível em português do Brasil, inglês e espanhol. Ele acompanha o
+idioma do sistema quando há uma tradução disponível e usa português do Brasil nos demais
+casos. Para escolher, abra **Preferências → Geral → Idioma da interface** e reabra o app.
+
+O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/Linux-Podcast/#guia-ia),
+[sincronizar seus podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-sync) e
+[adicionar um podcast pelo feed RSS](https://euvinicios.github.io/Linux-Podcast/#guia-rss).
+
 ## Instalação
 
 ### Central de Aplicativos do Ubuntu (snap)
@@ -90,7 +100,7 @@ Para remover: `sudo apt remove podflow`.
 
 ### Outras distribuições (Flatpak)
 
-Baixe o [Flatpak para x86-64](https://github.com/EuVinicios/Linux-Podcast/releases/download/v0.7.2/PodFlow-x86_64.flatpak) e abra o arquivo no GNOME Software com suporte a Flatpak. Para instalar no terminal, execute na pasta do download:
+Baixe o [Flatpak para x86-64](https://github.com/EuVinicios/Linux-Podcast/releases/latest/download/PodFlow-x86_64.flatpak) e abra o arquivo no GNOME Software com suporte a Flatpak. Para instalar no terminal, execute na pasta do download:
 
 ```bash
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo

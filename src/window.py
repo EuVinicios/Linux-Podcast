@@ -154,6 +154,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
         general = Gio.Menu()
         general.append(_("Preferências"), "app.preferences")
         general.append(_("Atalhos de teclado"), "app.shortcuts")
+        general.append(_("Guia de uso"), "app.user-guide")
         general.append(_("Sobre o PodFlow"), "app.about")
         menu.append_section(None, general)
         return menu

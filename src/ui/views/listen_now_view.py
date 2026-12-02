@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from gi.repository import Adw, GLib, Gtk
 
-from ...i18n import _
+from ...i18n import _, ngettext
 from ..components.episode_row import EpisodeRow
 from ..components.podcast_card import EpisodeCard, PodcastCard
 from ..components.shelf import Shelf
@@ -59,8 +59,8 @@ class ListenNowView(ViewPage):
         if queue:
             section = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             section.append(section_header(_("A Seguir"),
-                                          _("{count} episódios na fila").format(count=len(queue))
-                                          if len(queue) != 1 else _("1 episódio na fila"),
+                                          ngettext("1 episódio na fila", "{count} episódios na fila",
+                                                   len(queue)).format(count=len(queue)),
                                           action_name="win.toggle-queue"))
             listbox = self._episode_list()
             for episode in queue[:4]:

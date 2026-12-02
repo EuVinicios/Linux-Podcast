@@ -1,18 +1,49 @@
-"""Gettext setup. Source strings are written in Brazilian Portuguese."""
+"""PodFlow interface translations. Brazilian Portuguese is the source language."""
 
-import gettext
-import locale
+import json
+import re
 
-from .config import GETTEXT_DOMAIN, PKG_DIR
+from gi.repository import GLib
 
-try:
-    locale.setlocale(locale.LC_ALL, "")
-except locale.Error:
-    pass
+from .config import PKG_DIR
 
-_translation = gettext.translation(
-    GETTEXT_DOMAIN, localedir=str(PKG_DIR / "locale"), fallback=True
-)
+LANGUAGE_SETTING = "interface_language"
+LANGUAGES = ("system", "pt_BR", "en", "es")
 
-_ = _translation.gettext
-ngettext = _translation.ngettext
+_language = "pt_BR"
+_messages: dict[str, str] = {}
+
+
+def configure(language: str = "system") -> None:
+    """Load the selected interface language before constructing the UI."""
+    global _language, _messages
+    if language not in LANGUAGES or language == "system":
+        language = "pt_BR"
+        for name in GLib.get_language_names():
+            code = re.split(r"[_@.\-]", name, maxsplit=1)[0].lower()
+            if code in ("pt", "en", "es"):
+                language = "pt_BR" if code == "pt" else code
+                break
+
+    messages = {}
+    if language != "pt_BR":
+        catalog = PKG_DIR / "locale" / f"{language}.json"
+        messages = json.loads(catalog.read_text(encoding="utf-8"))
+    _language, _messages = language, messages
+
+
+def current_language() -> str:
+    return _language
+
+
+def _(message: str) -> str:
+    return _messages.get(message, message)
+
+
+def N_(message: str) -> str:
+    """Mark a constant for translation when it is displayed."""
+    return message
+
+
+def ngettext(singular: str, plural: str, count: int) -> str:
+    return _(singular if count == 1 else plural)

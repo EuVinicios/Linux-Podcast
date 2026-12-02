@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from gi.repository import Gio, Gtk
 
-from ...i18n import _
+from ...i18n import N_, _
 from ...utils.time_format import format_clock
 from ..helpers import get_app
 
-OPTIONS = ((0, "Desativado"), (15, "15 minutos"), (30, "30 minutos"), (45, "45 minutos"),
-           (60, "1 hora"), (-1, "Fim do episódio"))
+OPTIONS = ((0, N_("Desativado")), (15, N_("15 minutos")), (30, N_("30 minutos")), (45, N_("45 minutos")),
+           (60, N_("1 hora")), (-1, N_("Fim do episódio")))
 
 
 def sleep_menu() -> Gio.Menu:

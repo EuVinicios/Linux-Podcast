@@ -53,20 +53,20 @@ class Slide:
 
 SLIDES = (
     Slide("1-explore", "Brazil’s podcasts, made for GNOME",
-          "Featured shows, trending podcasts and genre shelves in a native Linux app.",
-          (Window("explore.png", 245, 232),)),
+          "Available in Brazilian Portuguese, English and Spanish.",
+          (Window("explore-en.png", 245, 232),)),
     Slide("2-charts", "The top 50, updated every day",
           "Top Podcasts and Top Episodes in Brazil, filtered by category.",
-          (Window("charts.png", 245, 232),)),
+          (Window("charts-es.png", 245, 232),)),
     Slide("3-listen-now", "Pick up right where you left off",
           "Continue listening, build your Up Next queue and catch every new episode.",
-          (Window("queue.png", 245, 232),)),
+          (Window("queue-en.png", 245, 232),)),
     Slide("4-sync", "Your podcasts on every device",
           "Optional sync with gpodder.net, Nextcloud or your own server.",
-          (Window("sync.png", 245, 232),)),
+          (Window("sync-es.png", 245, 232),)),
     Slide("5-study", "Follow along, phrase by phrase",
           "Read bilingual transcripts, repeat a phrase and build a study notebook.",
-          (Window("study.png", 245, 232),)),
+          (Window("study-en.png", 245, 232),)),
 )
 
 
@@ -192,10 +192,10 @@ def build_banner(out: Path) -> None:
     content = (icon(110, 168, 250)
                + text(392, 300, "PodFlow", 128, weight="SemiBold", anchor="start")
                + text(398, 368, "Brazil’s podcasts, made for GNOME", 38, anchor="start")
-               + text(398, 428, "Free and open source · No ads · No tracking", 27,
+               + text(398, 428, "Português (Brasil) · English · Español", 27,
                       fill="#eadcff", anchor="start"))
     canvas = render_svg(backdrop(BANNER_SIZE, content), BANNER_SIZE)
-    canvas = place(canvas, Window("explore.png", 1090, 128, 0.64))
+    canvas = place(canvas, Window("explore-es.png", 1070, 128, 0.57))
     save(canvas, out / "banner.png")
 
 

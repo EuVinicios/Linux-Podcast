@@ -6,6 +6,7 @@ import re
 import urllib.parse
 from datetime import datetime
 
+from ..i18n import _
 from .. import config
 from ..models import Episode, Podcast, itunes_podcast_id, make_episode_id
 from ..utils.text import summarize
@@ -73,7 +74,7 @@ def episode_from_itunes(result: dict, podcast_id: str | None = None) -> Episode 
     return Episode(
         id=make_episode_id(podcast_id, guid, audio_url, title),
         podcast_id=podcast_id,
-        title=title or "Episódio sem título",
+        title=title or _("Episódio sem título"),
         guid=guid,
         itunes_track_id=result.get("trackId"),
         summary=summarize(result.get("shortDescription") or description),

@@ -7,6 +7,8 @@ because the bus is watched from the default main context.
 
 from __future__ import annotations
 
+from ..i18n import _
+
 import enum
 import logging
 import os
@@ -51,7 +53,7 @@ class AudioPlayer(GObject.Object):
         self._pipeline = (Gst.ElementFactory.make("playbin3", "podflow-player")
                           or Gst.ElementFactory.make("playbin", "podflow-player"))
         if self._pipeline is None:
-            raise RuntimeError("GStreamer playbin não está disponível")
+            raise RuntimeError(_("GStreamer playbin não está disponível"))
         self._pipeline.set_property("flags", _FLAG_AUDIO | _FLAG_SOFT_VOLUME | _FLAG_BUFFERING)
         tempo = Gst.ElementFactory.make("scaletempo", "tempo")
         if tempo is not None:  # keeps the pitch natural at other speeds
@@ -136,7 +138,7 @@ class AudioPlayer(GObject.Object):
         self._set_state(PlayerState.LOADING)
         result = self._pipeline.set_state(Gst.State.PAUSED)
         if result == Gst.StateChangeReturn.FAILURE:
-            self._fail("Não foi possível abrir o áudio")
+            self._fail(_("Não foi possível abrir o áudio"))
 
     def play(self) -> None:
         if not self._uri:

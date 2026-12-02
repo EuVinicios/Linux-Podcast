@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from gi.repository import GObject
 
+from ..i18n import _
 from ..api import openrouter
 from ..utils import tasks
 from .secrets import FILE, KEYRING, CredentialStore
@@ -174,7 +175,7 @@ class AIManager(GObject.Object):
         def worker() -> openrouter.KeyInfo:
             key = self.get_api_key()
             if not key:
-                raise openrouter.OpenRouterError("Chave da API não encontrada no chaveiro")
+                raise openrouter.OpenRouterError(_("Chave da API não encontrada no chaveiro"))
             return openrouter.validate_key(key)
 
         def finish(info: openrouter.KeyInfo) -> None:

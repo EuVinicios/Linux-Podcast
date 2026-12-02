@@ -28,7 +28,7 @@ class ChartsView(ViewPage):
         self.header.set_title_widget(self.switcher)
 
         self._genre_ids = [ALL] + list(genres.CHART_GENRES)
-        names = [_("Todas as categorias")] + [genres.genre_name(g) for g in genres.CHART_GENRES]
+        names = [_("Todas as categorias")] + [_(genres.genre_name(g)) for g in genres.CHART_GENRES]
         self.dropdown = Gtk.DropDown.new_from_strings(names)
         self.dropdown.set_tooltip_text(_("Categoria"))
         self.dropdown.connect("notify::selected", lambda *_: self.refresh())
@@ -126,7 +126,7 @@ class ChartsView(ViewPage):
 
     @staticmethod
     def _caption(result: ChartResult, category: str) -> str:
-        when = datetime.fromtimestamp(result.fetched_at).strftime("%d/%m %H:%M")
+        when = datetime.fromtimestamp(result.fetched_at).strftime(_("%d/%m %H:%M"))
         text = _("Brasil · {category} · atualizado em {when}").format(category=category, when=when)
         if result.error is not None:
             text += " · " + _("offline")
@@ -139,12 +139,13 @@ class ChartsView(ViewPage):
 
     def _render_podcasts(self, page: dict, result: ChartResult) -> None:
         clear(page["body"])
-        category = genres.genre_name(self.genre_id) if self.genre_id else _("Todas as categorias")
+        category = _(genres.genre_name(self.genre_id)) if self.genre_id else _("Todas as categorias")
         page["caption"].set_text(self._caption(result, category))
         listbox = self._listbox()
         for item in result.items[:50]:
             listbox.append(ChartRow(
-                item.rank, item.title, item.author, item.artwork_url, item.genre,
+                item.rank, item.title, item.author, item.artwork_url,
+                genres.display_genre(item.genre_id, item.genre),
                 on_activate=lambda i=item: self.open_podcast(i),
                 on_play=lambda i=item: self.play_latest(i),
                 secondary_icon="list-add-symbolic", secondary_tooltip=_("Seguir"),
@@ -154,7 +155,7 @@ class ChartsView(ViewPage):
     def _render_episodes(self, page: dict, result: ChartResult) -> None:
         clear(page["body"])
         genre_id = self.genre_id
-        category = genres.genre_name(genre_id) if genre_id else _("Todas as categorias")
+        category = _(genres.genre_name(genre_id)) if genre_id else _("Todas as categorias")
         page["caption"].set_text(self._caption(result, category))
         items = [i for i in result.items if not genre_id or i.genre_id == genre_id]
         if not items:
@@ -167,7 +168,8 @@ class ChartsView(ViewPage):
         for rank, item in enumerate(items, start=1):
             subtitle = item.podcast_title or item.author
             listbox.append(ChartRow(
-                rank, item.title, subtitle, item.artwork_url, item.genre, explicit=item.explicit,
+                rank, item.title, subtitle, item.artwork_url,
+                genres.display_genre(item.genre_id, item.genre), explicit=item.explicit,
                 on_activate=lambda i=item: self.open_chart_episode_podcast(i),
                 on_play=lambda i=item: self.play_chart_episode(i),
                 secondary_icon="list-add-symbolic", secondary_tooltip=_("Adicionar a A Seguir"),

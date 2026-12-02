@@ -129,7 +129,7 @@ h3 { font-size: 1.15rem; margin: 0 0 6px; }
   background: var(--brand-soft); padding: 4px 12px; border-radius: 999px;
 }
 
-.shot img, .gallery img {
+.shot img, img.shot, .gallery img {
   border-radius: 14px;
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
@@ -151,6 +151,8 @@ h3 { font-size: 1.15rem; margin: 0 0 6px; }
 }
 .card p { margin: 0; color: var(--muted); }
 .card p + p, .card pre + p { margin-top: 12px; }
+.card ol, .split ol { padding-left: 1.35em; }
+.card ol li + li, .split ol li + li { margin-top: 0.6em; }
 
 .glyph {
   width: 44px; height: 44px; padding: 10px; margin-bottom: 14px; border-radius: 12px;

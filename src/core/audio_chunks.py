@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..i18n import _
+
 import logging
 import threading
 import time
@@ -42,7 +44,7 @@ def extract_wav_chunk(uri: str, start_sec: float, end_sec: float, *,
     sink = Gst.ElementFactory.make("appsink", "sink")
 
     if not all((pipeline, src, convert, resample, capsfilter, encoder, sink)):
-        raise AudioExtractionError("Elementos do GStreamer para áudio não disponíveis")
+        raise AudioExtractionError(_("Elementos do GStreamer para áudio não disponíveis"))
 
     src.set_property("uri", uri)
     caps = Gst.Caps.from_string("audio/x-raw,format=S16LE,channels=1,rate=16000")
@@ -57,7 +59,7 @@ def extract_wav_chunk(uri: str, start_sec: float, end_sec: float, *,
 
     if not (convert.link(resample) and resample.link(capsfilter)
             and capsfilter.link(encoder) and encoder.link(sink)):
-        raise AudioExtractionError("Não foi possível montar o pipeline de extração")
+        raise AudioExtractionError(_("Não foi possível montar o pipeline de extração"))
 
     linked = threading.Event()
 
@@ -83,7 +85,7 @@ def extract_wav_chunk(uri: str, start_sec: float, end_sec: float, *,
     try:
         ret = pipeline.set_state(Gst.State.PAUSED)
         if ret == Gst.StateChangeReturn.FAILURE:
-            raise AudioExtractionError("Não foi possível abrir o áudio para transcrição")
+            raise AudioExtractionError(_("Não foi possível abrir o áudio para transcrição"))
 
         # Wait for preroll so we can issue an accurate segment seek.
         prerolled = False
@@ -106,7 +108,7 @@ def extract_wav_chunk(uri: str, start_sec: float, end_sec: float, *,
                 break
 
         if not prerolled:
-            raise AudioExtractionError("Tempo esgotado ao preparar o trecho de áudio")
+            raise AudioExtractionError(_("Tempo esgotado ao preparar o trecho de áudio"))
 
         # Clamp to actual duration if available
         ok_dur, raw_dur = pipeline.query_duration(Gst.Format.TIME)
@@ -126,7 +128,7 @@ def extract_wav_chunk(uri: str, start_sec: float, end_sec: float, *,
             int(end_sec * Gst.SECOND),
         )
         if not seek_ok and start_sec > 0.5:
-            raise AudioExtractionError("Este stream não permite buscar o trecho solicitado")
+            raise AudioExtractionError(_("Este stream não permite buscar o trecho solicitado"))
 
         pipeline.set_state(Gst.State.PLAYING)
 

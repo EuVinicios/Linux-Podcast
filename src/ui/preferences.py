@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from gi.repository import Adw, Gdk, Gio, Gtk
 
-from ..i18n import _
+from ..i18n import LANGUAGE_SETTING, LANGUAGES, N_, _, ngettext
 from ..utils.time_format import format_size
 from .ai_page import AIPage
 from .helpers import follow_style_preferences, get_app
 from .sync_page import SyncPage
 
-SCHEMES = (("system", "Seguir o sistema", Adw.ColorScheme.DEFAULT),
-           ("light", "Claro", Adw.ColorScheme.FORCE_LIGHT),
-           ("dark", "Escuro", Adw.ColorScheme.FORCE_DARK))
+SCHEMES = (("system", N_("Seguir o sistema"), Adw.ColorScheme.DEFAULT),
+           ("light", N_("Claro"), Adw.ColorScheme.FORCE_LIGHT),
+           ("dark", N_("Escuro"), Adw.ColorScheme.FORCE_DARK))
 
 
 # Same family as the app icon; white text on it passes WCAG AA (4.9:1). In light mode
@@ -21,7 +21,7 @@ SCHEMES = (("system", "Seguir o sistema", Adw.ColorScheme.DEFAULT),
 # so the dark style keeps the brand purple, which is nearly the same hue.
 BRAND_ACCENT = "#9b3fe8"
 BRAND_ACCENT_LIGHT = "#7224d8"
-ACCENTS = (("brand", "Roxo do PodFlow"), ("system", "Cor de destaque do sistema"))
+ACCENTS = (("brand", N_("Roxo do PodFlow")), ("system", N_("Cor de destaque do sistema")))
 _accent_provider: Gtk.CssProvider | None = None
 
 
@@ -65,6 +65,19 @@ class PreferencesDialog(Adw.PreferencesDialog):
         page = Adw.PreferencesPage(title=_("Geral"), name="general",
                                    icon_name="preferences-system-symbolic")
         self.add(page)
+
+        language = Adw.PreferencesGroup(title=_("Idioma"))
+        page.add(language)
+        language_row = Adw.ComboRow(
+            title=_("Idioma da interface"),
+            subtitle=_("Feche e reabra o PodFlow para aplicar a mudança"),
+            model=Gtk.StringList.new([_("Seguir o sistema"), "Português (Brasil)",
+                                      "English", "Español"]))
+        selected_language = app.db.get_setting(LANGUAGE_SETTING, "system")
+        language_row.set_selected(LANGUAGES.index(selected_language)
+                                  if selected_language in LANGUAGES else 0)
+        language_row.connect("notify::selected", self._on_language)
+        language.add(language_row)
 
         appearance = Adw.PreferencesGroup(title=_("Aparência"))
         page.add(appearance)
@@ -112,6 +125,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
             self.set_visible_page_name(page_name)
         self._update_sizes()
 
+    def _on_language(self, row: Adw.ComboRow, _pspec) -> None:
+        selected = row.get_selected()
+        if selected < len(LANGUAGES):
+            get_app().db.set_setting(LANGUAGE_SETTING, LANGUAGES[selected])
+
     def _on_theme(self, row: Adw.ComboRow, _pspec, keys: list[str]) -> None:
         value = keys[row.get_selected()]
         get_app().db.set_setting("color_scheme", value)
@@ -128,7 +146,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         downloads = app.db.list_downloaded()
         total = sum(e.download_size for e in downloads)
         count = len(downloads)
-        text = (_("{count} episódios").format(count=count) if count != 1 else _("1 episódio"))
+        text = ngettext("1 episódio", "{count} episódios", count).format(count=count)
         self.downloads_row.set_subtitle(f"{text} · {format_size(total)}" if total else _("Nenhum"))
 
     def _on_clear_cache(self, _button) -> None:

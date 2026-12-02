@@ -48,7 +48,7 @@ class ExploreView(ViewPage):
 
         self.genre_shelves: dict[int, Shelf] = {}
         for genre_id in genres.FEATURED_GENRES:
-            shelf = Shelf(genres.genre_name(genre_id),
+            shelf = Shelf(_(genres.genre_name(genre_id)),
                           on_see_all=lambda gid=genre_id: self._open_charts(gid))
             self.genre_shelves[genre_id] = shelf
             self.content.append(shelf)
@@ -117,16 +117,18 @@ class ExploreView(ViewPage):
         if result is not None and result.items:
             for item in result.items[:HERO_COUNT]:
                 eyebrow = _("Nº {rank} no Brasil").format(rank=item.rank)
-                if item.genre:
-                    eyebrow = f"{eyebrow} · {item.genre}"
+                genre = genres.display_genre(item.genre_id, item.genre)
+                if genre:
+                    eyebrow = f"{eyebrow} · {genre}"
                 banners.append(HeroBanner(
                     eyebrow, item.title, summarize(item.summary, 220) or item.author,
                     item.artwork_url, on_open=lambda i=item: self.open_podcast(i),
                     on_play=lambda i=item: self.play_latest(i)))
         else:
             for podcast in self.app.db.list_seed_podcasts()[:HERO_COUNT]:
+                genre = genres.display_genre(podcast.genre_id, podcast.genre)
                 banners.append(HeroBanner(
-                    _("Destaque brasileiro") + (f" · {podcast.genre}" if podcast.genre else ""),
+                    _("Destaque brasileiro") + (f" · {genre}" if genre else ""),
                     podcast.title, podcast.description, podcast.artwork_url,
                     podcast.accent_color, on_open=lambda p=podcast: self.open_podcast(p.id),
                     on_play=lambda p=podcast: self.play_latest(p)))

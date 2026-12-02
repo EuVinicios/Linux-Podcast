@@ -18,6 +18,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..i18n import _
 from . import http
 
 GPODDER_NET = "gpodder"
@@ -82,7 +83,7 @@ def _json(data: bytes) -> Any:
     try:
         return json.loads(data.decode("utf-8", errors="replace"))
     except ValueError as error:
-        raise ServiceMissingError("O servidor não respondeu com a API do gPodder") from error
+        raise ServiceMissingError(_("O servidor não respondeu com a API do gPodder")) from error
 
 
 def _update_urls(document: Any) -> list[tuple[str, str]]:
@@ -128,16 +129,16 @@ class SyncClient:
             raise
         except http.NetworkError as error:
             if error.status in (401, 403):
-                raise AuthError("Usuário ou senha incorretos") from error
+                raise AuthError(_("Usuário ou senha incorretos")) from error
             if error.status in (404, 405):
                 raise ServiceMissingError(self._missing_message()) from error
             if error.status is not None:
-                raise SyncError(f"O servidor respondeu com erro {error.status}") from error
-            raise SyncError(f"Não foi possível conectar ao servidor: {error}") from error
+                raise SyncError(_("O servidor respondeu com erro {status}").format(status=error.status)) from error
+            raise SyncError(_("Não foi possível conectar ao servidor: {error}").format(error=error)) from error
         return _json(data)
 
     def _missing_message(self) -> str:
-        return "Este endereço não tem um serviço de sincronização gPodder"
+        return _("Este endereço não tem um serviço de sincronização gPodder")
 
     # -- API ---------------------------------------------------------------------------
 
@@ -159,7 +160,7 @@ class SyncClient:
     @staticmethod
     def _changes(document: Any) -> SubscriptionChanges:
         if not isinstance(document, dict):
-            raise ServiceMissingError("Resposta inesperada do servidor")
+            raise ServiceMissingError(_("Resposta inesperada do servidor"))
         return SubscriptionChanges(
             add=[str(u) for u in document.get("add") or [] if u],
             remove=[str(u) for u in document.get("remove") or [] if u],
@@ -168,7 +169,7 @@ class SyncClient:
     @staticmethod
     def _actions(document: Any) -> tuple[list[dict[str, Any]], int]:
         if not isinstance(document, dict):
-            raise ServiceMissingError("Resposta inesperada do servidor")
+            raise ServiceMissingError(_("Resposta inesperada do servidor"))
         actions = [a for a in document.get("actions") or [] if isinstance(a, dict)]
         return actions, _timestamp(document)
 
@@ -215,7 +216,7 @@ class NextcloudClient(SyncClient):
     BASE = "/index.php/apps/gpoddersync"
 
     def _missing_message(self) -> str:
-        return "O app GPodder Sync não está instalado neste Nextcloud"
+        return _("O app GPodder Sync não está instalado neste Nextcloud")
 
     def login(self, caption: str) -> None:
         # There is no login call: any authenticated read proves both the
@@ -265,14 +266,14 @@ def nextcloud_login_start(server: str) -> LoginFlow:
         raise
     except http.NetworkError as error:
         if error.status is not None:
-            raise ServiceMissingError("Este endereço não parece ser um Nextcloud") from error
-        raise SyncError(f"Não foi possível conectar ao servidor: {error}") from error
+            raise ServiceMissingError(_("Este endereço não parece ser um Nextcloud")) from error
+        raise SyncError(_("Não foi possível conectar ao servidor: {error}").format(error=error)) from error
     document = _json(data)
     try:
         return LoginFlow(login_url=document["login"], poll_endpoint=document["poll"]["endpoint"],
                          token=document["poll"]["token"])
     except (KeyError, TypeError) as error:
-        raise ServiceMissingError("Este endereço não parece ser um Nextcloud") from error
+        raise ServiceMissingError(_("Este endereço não parece ser um Nextcloud")) from error
 
 
 def nextcloud_login_poll(flow: LoginFlow) -> dict[str, str] | None:
@@ -283,7 +284,7 @@ def nextcloud_login_poll(flow: LoginFlow) -> dict[str, str] | None:
     except http.NetworkError as error:
         if error.status == 404:
             return None
-        raise SyncError(f"Falha ao aguardar o login: {error}") from error
+        raise SyncError(_("Falha ao aguardar o login: {error}").format(error=error)) from error
     document = _json(data)
     if not isinstance(document, dict) or not document.get("appPassword"):
         return None

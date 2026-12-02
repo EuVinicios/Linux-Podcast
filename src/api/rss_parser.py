@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
+from ..i18n import _
 from ..models import Episode, Podcast, feed_podcast_id, make_episode_id
 from ..utils.text import summarize
 from ..utils.time_format import parse_duration
@@ -73,14 +74,14 @@ def _repair(data: bytes) -> bytes:
 def _parse_xml(data: bytes) -> ET.Element:
     data = data.lstrip(b"\xef\xbb\xbf\x00 \t\r\n")
     if not data:
-        raise FeedError("Feed vazio")
+        raise FeedError(_("Feed vazio"))
     try:
         return ET.fromstring(data)
     except ET.ParseError:
         try:
             return ET.fromstring(_repair(data))
         except ET.ParseError as error:
-            raise FeedError(f"XML inválido: {error}") from error
+            raise FeedError(_("XML inválido: {error}").format(error=error)) from error
 
 
 def _text(element: ET.Element | None, path: str) -> str:
@@ -179,7 +180,7 @@ def _parse_item(item: ET.Element, podcast_id: str, channel_image: str) -> Episod
     if not audio_url:
         return None  # text-only posts are not playable episodes
 
-    title = _text(item, "title") or _text(item, "itunes:title") or "Episódio sem título"
+    title = _text(item, "title") or _text(item, "itunes:title") or _("Episódio sem título")
     guid = _text(item, "guid") or audio_url
     description = (_text(item, "content:encoded") or _text(item, "description")
                    or _text(item, "itunes:summary"))
@@ -214,11 +215,11 @@ def _parse_item(item: ET.Element, podcast_id: str, channel_image: str) -> Episod
 
 def parse_feed(data: bytes, feed_url: str = "", podcast_id: str | None = None) -> ParsedFeed:
     if len(data) > MAX_FEED_BYTES:
-        raise FeedError("Feed grande demais")
+        raise FeedError(_("Feed grande demais"))
     root = _parse_xml(data)
     channel = root.find("channel")
     if channel is None:
-        raise FeedError("O endereço não é um feed RSS de podcast")
+        raise FeedError(_("O endereço não é um feed RSS de podcast"))
     podcast_id = podcast_id or feed_podcast_id(feed_url)
 
     image = (_attr(channel, "itunes:image", "href") or _text(channel, "image/url")
@@ -231,7 +232,7 @@ def parse_feed(data: bytes, feed_url: str = "", podcast_id: str | None = None) -
 
     podcast = Podcast(
         id=podcast_id,
-        title=_text(channel, "title") or feed_url or "Podcast sem título",
+        title=_text(channel, "title") or feed_url or _("Podcast sem título"),
         author=(_text(channel, "itunes:author") or _text(channel, "googleplay:author")
                 or _text(channel, "itunes:owner/itunes:name") or _text(channel, "managingEditor")),
         description=_text(channel, "description") or _text(channel, "itunes:summary"),

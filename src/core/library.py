@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from gi.repository import Gio, GObject
 
+from ..i18n import _
 from .. import config
 from ..api import http
 from ..api.apple_service import AppleService, ChartEpisode, ChartPodcast
@@ -214,7 +215,7 @@ class Library(GObject.Object):
 
     def _resolve_sync(self, item: ChartEpisode) -> Episode:
         if not item.podcast_itunes_id:
-            raise LookupError("Programa desconhecido")
+            raise LookupError(_("Programa desconhecido"))
         info, episodes = self.itunes.lookup_podcast_with_episodes(item.podcast_itunes_id, 200)
         podcast = info or Podcast(id=itunes_podcast_id(item.podcast_itunes_id),
                                   itunes_id=item.podcast_itunes_id,
@@ -225,7 +226,7 @@ class Library(GObject.Object):
         self.db.upsert_episodes(podcast.id, episodes)
         episode = self.db.find_episode_by_track(item.itunes_track_id)
         if episode is None:
-            raise LookupError("Episódio indisponível")
+            raise LookupError(_("Episódio indisponível"))
         return episode
 
     def latest_episode(self, podcast_id: str, on_done, on_error) -> None:
@@ -243,7 +244,7 @@ class Library(GObject.Object):
             self._refresh_sync(podcast, full=False)
             episode = self.db.latest_episode(podcast_id)
             if episode is None:
-                raise LookupError("Nenhum episódio disponível")
+                raise LookupError(_("Nenhum episódio disponível"))
             return episode
 
         tasks.run_async(work, on_done=on_done, on_error=on_error)

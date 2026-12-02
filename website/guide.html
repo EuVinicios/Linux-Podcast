@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PodFlow user guide</title>
+  <meta name="description" content="Set up AI transcription and podcast sync, add an RSS feed, and choose the PodFlow interface language.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="alternate" hreflang="pt-BR" href="./#guia">
+  <link rel="alternate" hreflang="es" href="guia-es.html">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="topbar">
+    <nav class="wrap nav" aria-label="Main navigation">
+      <a class="brand" href="./">
+        <img src="assets/icon.svg" alt="" width="32" height="32">
+        <span>PodFlow</span>
+      </a>
+      <ul class="links">
+        <li><a href="./#guia" lang="pt-BR">Português</a></li>
+        <li><a href="guia-es.html" lang="es">Español</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="content">
+    <section class="section">
+      <div class="wrap narrow">
+        <h1>PodFlow user guide</h1>
+        <p class="lead">PodFlow 0.8.0 supports Brazilian Portuguese, English, and Spanish. Open <strong>Preferences → General → Interface language</strong>, choose a language, and reopen the app. By default, PodFlow follows your system language when supported and uses Brazilian Portuguese otherwise.</p>
+      </div>
+    </section>
+    <section id="ai" class="section tinted">
+      <div class="wrap split">
+        <div>
+          <h2>Transcribe and study with AI</h2>
+          <ol>
+            <li>Open <strong>Preferences → AI &amp; Transcription</strong>. Select <strong>Connect with OpenRouter</strong> and authorize in your browser, or paste your own API key and select <strong>Save key</strong>.</li>
+            <li>Select a transcription model, a study model, and a translation language. In <strong>Now Playing</strong>, open <strong>Transcript &amp; Study</strong> and select <strong>Transcribe live</strong>.</li>
+            <li>Turn on <strong>Bilingual</strong> to read translations below each phrase. Use the dictionary icon next to a phrase to get an explanation and save it to your study notebook.</li>
+          </ol>
+          <p>Transcripts included in RSS feeds are available without an account. OpenRouter may charge for live transcription, translations, and explanations. Automatic transcription is off by default.</p>
+        </div>
+        <img class="shot" src="screenshots/study-en.png" alt="Now Playing showing a transcript with translations" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+    <section id="sync" class="section">
+      <div class="wrap split">
+        <div>
+          <h2>Sync your podcasts</h2>
+          <ol>
+            <li>Open <strong>Menu → Account &amp; Sync</strong> and choose gpodder.net, Nextcloud, or another gPodder-compatible server.</li>
+            <li>Sign in. On Nextcloud, install <strong>GPodder Sync</strong> on your server, then approve access in the browser or use an app password.</li>
+            <li>Sign in to the same service and account on your other device. In PodFlow, select <strong>Sync now</strong> or enable <strong>Sync automatically</strong>.</li>
+          </ol>
+          <p>Sync covers followed shows and episode progress. Downloads, the Up Next queue, and preferences stay on each device.</p>
+        </div>
+        <img class="shot" src="screenshots/sync-en.png" alt="Sync settings with the three supported provider options" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+    <section id="rss" class="section tinted">
+      <div class="wrap split">
+        <div>
+          <h2>Add a podcast by RSS</h2>
+          <ol>
+            <li>Copy the RSS feed URL from the podcast’s website.</li>
+            <li>Open <strong>Menu → Add RSS feed…</strong>, paste the URL, and choose <strong>Add</strong>.</li>
+            <li>Once the feed loads, PodFlow opens the show page and follows the show in your library.</li>
+          </ol>
+          <p>If PodFlow can’t load the link, check that it points to the feed. Feed URLs often end in <code>.rss</code> or <code>.xml</code>.</p>
+        </div>
+        <img class="shot" src="screenshots/add-feed-en.png" alt="Dialog for pasting a podcast feed URL" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <a href="./#instalar">Download PodFlow</a>
+    </div>
+  </footer>
+</body>
+</html>

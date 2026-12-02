@@ -4,6 +4,14 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.8.0] - 2026-12-02
+
+### Adicionado
+
+- Interface em português do Brasil, inglês e espanhol, com seleção em **Preferências → Geral** e detecção do idioma do sistema.
+- Tradução de menus, preferências, mensagens, categorias, datas e metadados das lojas.
+- Guias para configurar IA no OpenRouter, sincronizar podcasts e adicionar feeds RSS, com novas capturas de tela.
+
 ## [0.7.2] - 2026-12-01
 
 ### Melhorado
@@ -217,6 +225,7 @@ Primeira versão pública. 🎉
 - Busca no catálogo da Apple e adição de podcasts por URL de feed RSS.
 - Pacotes `.deb` (Ubuntu 26.04+) e Flatpak (GNOME 50) gerados automaticamente no GitHub Actions.
 
+[0.8.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.8.0
 [0.7.2]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.7.2
 [0.5.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.5.0
 [0.4.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.4.0

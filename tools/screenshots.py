@@ -226,6 +226,12 @@ def start(app: PodFlowApplication) -> None:
         d.add("preferências ia", lambda: d.app.activate_action("ai-preferences", None), 0.5)
         d.add("captura preferências ia", lambda: d.shot("ai-preferences"), 0.3)
         d.add("fecha preferências ia", lambda: d.win.get_visible_dialog().close(), 0.3)
+    d.add("preferências gerais", lambda: d.app.activate_action("preferences", None), 0.5)
+    d.add("captura idioma", lambda: d.shot("language"), 0.3)
+    d.add("fecha preferências", lambda: d.win.get_visible_dialog().close(), 0.4)
+    d.add("adicionar feed RSS", lambda: d.app.activate_action("add-feed", None), 0.5)
+    d.add("captura adicionar feed RSS", lambda: d.shot("add-feed"), 0.3)
+    d.add("fecha adicionar feed RSS", lambda: d.win.get_visible_dialog().close(), 0.4)
     if ARGS.smoke:
         d.add("tela de execução", lambda: d.win.open_now_playing(), 0.4)
         d.add("transcrição na execução", lambda: d.win.now_playing.transcript_button.set_active(True), 0.4)

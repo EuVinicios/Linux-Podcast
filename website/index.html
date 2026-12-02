@@ -27,7 +27,7 @@
       </a>
       <ul class="links">
         <li><a href="#recursos">Recursos</a></li>
-        <li><a href="#transcricao">Transcrição</a></li>
+        <li><a href="#guia">Como usar</a></li>
         <li><a href="#sincronizacao">Sincronização</a></li>
         <li><a class="button small" href="#instalar">Instalar</a></li>
       </ul>
@@ -49,7 +49,7 @@
             <a class="button ghost" href="#transcricao">Conhecer o modo estudo</a>
           </div>
           <ul class="pills" aria-label="Destaques">
-            <li>GTK 4 + Libadwaita</li>
+            <li>Português, English, Español</li>
             <li>GPL-3.0</li>
             <li>Sem rastreamento</li>
           </ul>
@@ -58,6 +58,24 @@
           <source srcset="screenshots/explore.png" media="(prefers-color-scheme: dark)">
           <img src="screenshots/explore-light.png" alt="Tela Novidades do PodFlow com destaques da semana" width="1270" height="810">
         </picture>
+      </div>
+    </section>
+
+    <section id="idiomas" class="section tinted">
+      <div class="wrap">
+        <h2>PodFlow 0.8.0 em três idiomas</h2>
+        <p class="section-lead">A interface agora está disponível em português do Brasil, inglês e espanhol. O PodFlow segue o idioma do sistema quando ele é compatível e usa português do Brasil nos demais casos. Para escolher, abra <strong>Preferências → Geral → Idioma da interface</strong> e reabra o app.</p>
+        <div class="gallery">
+          <figure>
+            <img src="screenshots/explore-en.png" alt="Tela New Releases do PodFlow com navegação em inglês" width="1270" height="810" loading="lazy">
+            <figcaption lang="en">English</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/explore-es.png" alt="Tela Novedades do PodFlow com navegação em espanhol" width="1270" height="810" loading="lazy">
+            <figcaption lang="es">Español</figcaption>
+          </figure>
+        </div>
+        <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.8.0">Veja as novidades da versão 0.8.0</a></p>
       </div>
     </section>
 
@@ -107,11 +125,10 @@
           <p>Abra a transcrição na tela Em Reprodução. Se o podcast oferecer uma transcrição no feed RSS, você pode consultá-la sem conta nem chave de IA.</p>
           <ul class="checks">
             <li>Com uma transcrição cronometrada, acompanhe o áudio, clique em uma frase para pular até ela ou repita o trecho em loop.</li>
-            <li>No modo Bilíngue da versão <strong>0.7.2</strong>, a tradução aparece logo abaixo de cada trecho, e as palavras com marcação de tempo são destacadas conforme o áudio avança.</li>
+            <li>No modo <strong>Bilíngue</strong>, a tradução aparece logo abaixo de cada trecho, e as palavras com marcação de tempo são destacadas conforme o áudio avança.</li>
             <li>Busque palavras na transcrição e guarde expressões, traduções e dicas de gramática no Caderno de estudos.</li>
           </ul>
-          <p>Para gerar transcrições ao vivo, traduções e explicações de expressões, conecte sua chave do OpenRouter em <strong>Preferências → IA e Transcrição</strong>. Você pode escolher os modelos e os idiomas. O serviço pode cobrar pelo uso.</p>
-          <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.7.2">Veja as novidades da versão 0.7.2</a></p>
+          <p><a href="#guia-ia">Como configurar a IA e usar o modo estudo</a></p>
         </div>
         <picture class="shot">
           <img src="screenshots/study.png" alt="Tela Em Reprodução com frases em inglês, tradução em português e destaque da palavra falada" width="1270" height="810" loading="lazy">
@@ -133,12 +150,48 @@
             <li><strong>Nextcloud</strong>: na sua própria nuvem, com o app GPodder Sync e login pelo navegador.</li>
             <li><strong>Servidor próprio</strong>: oPodSync, mygpo ou outro compatível.</li>
           </ul>
-          <p class="note">A senha fica no chaveiro do sistema. Seus dados vão só para o servidor que você escolher.</p>
+          <p class="note">Seus dados de sincronização vão para o servidor que você escolher. <a href="#guia-sync">Veja como conectar seus aparelhos</a>.</p>
         </div>
         <picture class="shot">
           <source srcset="screenshots/sync.png" media="(prefers-color-scheme: dark)">
           <img src="screenshots/sync-light.png" alt="Tela de sincronização com as opções gpodder.net, Nextcloud e outro servidor" width="1270" height="810" loading="lazy">
         </picture>
+      </div>
+    </section>
+
+    <section id="guia" class="section tinted">
+      <div class="wrap">
+        <h2>Como usar o PodFlow</h2>
+        <p><a href="guide.html" lang="en" hreflang="en">Guide in English</a> · <a href="guia-es.html" lang="es" hreflang="es">Guía en español</a></p>
+        <div class="grid">
+          <article id="guia-ia" class="card">
+            <h3>Transcrição e estudo com IA</h3>
+            <ol>
+              <li>Abra <strong>Preferências → IA e Transcrição</strong>. Escolha <strong>Conectar com OpenRouter</strong> e autorize no navegador, ou cole sua chave de API e selecione <strong>Salvar chave</strong>.</li>
+              <li>Escolha o modelo de transcrição, o modelo de estudo e o idioma da tradução. Na tela <strong>Em Reprodução</strong>, abra <strong>Transcrição e Estudo</strong> e clique em <strong>Transcrever ao vivo</strong>.</li>
+              <li>Ative <strong>Bilíngue</strong> para ver a tradução abaixo da frase ou use o ícone de dicionário ao lado de uma frase para pedir uma explicação e guardá-la no caderno.</li>
+            </ol>
+            <p>As transcrições fornecidas pelo feed RSS abrem sem conta. O OpenRouter pode cobrar pela transcrição ao vivo, tradução e explicações. A transcrição automática começa desativada.</p>
+          </article>
+          <article id="guia-sync" class="card">
+            <h3>Sincronização de podcasts</h3>
+            <ol>
+              <li>Abra <strong>Menu → Conta e sincronização</strong> e escolha gpodder.net, Nextcloud ou outro servidor compatível com gPodder.</li>
+              <li>Entre com sua conta. No Nextcloud, instale o app <strong>GPodder Sync</strong> no servidor e autorize no navegador ou use uma senha de app.</li>
+              <li>Entre no mesmo serviço com a mesma conta no outro aparelho. No PodFlow, use <strong>Sincronizar agora</strong> ou ative <strong>Sincronizar automaticamente</strong>.</li>
+            </ol>
+            <p>Os programas seguidos e o progresso dos episódios são sincronizados. Downloads, fila A Seguir e preferências ficam em cada aparelho.</p>
+          </article>
+          <article id="guia-rss" class="card">
+            <h3>Adicionar um podcast por RSS</h3>
+            <ol>
+              <li>Copie o endereço do feed RSS no site do podcast.</li>
+              <li>No PodFlow, abra <strong>Menu → Adicionar feed RSS…</strong>, cole o endereço e clique em <strong>Adicionar</strong>.</li>
+              <li>Quando o feed carregar, o PodFlow abre a página do programa e passa a segui-lo na biblioteca.</li>
+            </ol>
+            <p>Se o endereço der erro, confira se ele aponta para o feed RSS, que costuma terminar em <code>.rss</code> ou <code>.xml</code>.</p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -189,7 +242,7 @@
             <p>Baixe o pacote para x86-64 e abra-o no GNOME Software com suporte a Flatpak, ou instale pelo terminal.</p>
             <pre><code>flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user ./PodFlow-x86_64.flatpak</code></pre>
-            <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/download/v0.7.2/PodFlow-x86_64.flatpak">Baixar o Flatpak 0.7.2</a></p>
+            <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/latest/download/PodFlow-x86_64.flatpak">Baixar o Flatpak</a></p>
           </article>
         </div>
       </div>

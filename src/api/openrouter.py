@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
 from .. import config
-from ..i18n import _
+from ..i18n import N_, _, current_language
 from ..models import TranscriptSegment
 from . import http
 from .transcript_parser import parse_json_transcript
@@ -33,37 +33,37 @@ DEFAULT_STUDY_MODEL = "google/gemini-2.5-flash-lite"
 
 STT_MODELS: tuple[tuple[str, str, str], ...] = (
     ("microsoft/mai-transcribe-2", "MAI-Transcribe 2",
-     "Microsoft · rápido, timestamps por palavra e ótimo custo-benefício"),
+     N_("Microsoft · rápido, timestamps por palavra e ótimo custo-benefício")),
     ("deepgram/nova-3", "Deepgram Nova 3",
-     "Alta precisão em inglês · ~US$ 0,26/h"),
+     N_("Alta precisão em inglês · ~US$ 0,26/h")),
     ("openai/whisper-large-v3-turbo", "Whisper Large v3 Turbo",
-     "OpenAI · multilíngue rápido · ~US$ 0,36/h"),
+     N_("OpenAI · multilíngue rápido · ~US$ 0,36/h")),
     ("openai/whisper-1", "Whisper 1",
-     "OpenAI · clássico e estável · ~US$ 0,36/h"),
+     N_("OpenAI · clássico e estável · ~US$ 0,36/h")),
     ("elevenlabs/scribe-v2", "ElevenLabs Scribe v2",
-     "Excelente em múltiplos sotaques"),
+     N_("Excelente em múltiplos sotaques")),
 )
 
 STUDY_MODELS: tuple[tuple[str, str, str], ...] = (
     ("google/gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite",
-     "Google · ultrarrápido e muito econômico para tradução e estudo"),
+     N_("Google · ultrarrápido e muito econômico para tradução e estudo")),
     ("openai/gpt-4o-mini", "GPT-4o Mini",
-     "OpenAI · ótimo equilíbrio entre clareza e custo"),
+     N_("OpenAI · ótimo equilíbrio entre clareza e custo")),
     ("anthropic/claude-haiku-4.5", "Claude Haiku 4.5",
-     "Anthropic · explicações naturais e detalhadas de expressões"),
+     N_("Anthropic · explicações naturais e detalhadas de expressões")),
     ("google/gemini-2.5-flash", "Gemini 2.5 Flash",
-     "Google · alta qualidade para contexto e gramática"),
+     N_("Google · alta qualidade para contexto e gramática")),
 )
 
 SOURCE_LANGUAGES: tuple[tuple[str, str], ...] = (
-    ("auto", "Automático"),
-    ("en", "Inglês"),
-    ("pt", "Português"),
-    ("es", "Espanhol"),
-    ("fr", "Francês"),
-    ("de", "Alemão"),
-    ("it", "Italiano"),
-    ("ja", "Japonês"),
+    ("auto", N_("Automático")),
+    ("en", N_("Inglês")),
+    ("pt", N_("Português")),
+    ("es", N_("Espanhol")),
+    ("fr", N_("Francês")),
+    ("de", N_("Alemão")),
+    ("it", N_("Italiano")),
+    ("ja", N_("Japonês")),
 )
 
 TARGET_LANGUAGES: tuple[tuple[str, str], ...] = (
@@ -275,24 +275,24 @@ class PKCECallbackServer:
                 error = (params.get("error") or [""])[0].strip()
                 if code:
                     body = (
-                        "<!doctype html><html><head><meta charset='utf-8'>"
+                        f"<!doctype html><html lang='{current_language().replace('_', '-')}'><head><meta charset='utf-8'>"
                         "<title>PodFlow</title><style>"
                         "body{font-family:system-ui,sans-serif;display:flex;align-items:center;"
                         "justify-content:center;min-height:100vh;margin:0;background:#16161a;"
                         "color:#f5f5f7;text-align:center}main{max-width:420px;padding:32px;"
                         "border-radius:16px;background:#222228}h1{font-size:1.35rem;margin:0 0 8px}"
                         "p{color:#b6b6c2;line-height:1.5;margin:0}</style></head><body><main>"
-                        "<h1>Conectado ao PodFlow</h1>"
-                        "<p>Sua conta do OpenRouter foi autorizada. Você já pode fechar esta aba "
-                        "e voltar para o aplicativo.</p></main></body></html>"
+                        f"<h1>{html.escape(_('Conectado ao PodFlow'))}</h1>"
+                        f"<p>{html.escape(_('Sua conta do OpenRouter foi autorizada. Você já pode fechar esta aba e voltar para o aplicativo.'))}</p>"
+                        "</main></body></html>"
                     )
                     self.send_response(200)
                 else:
-                    msg = html.escape(error or "Autorização cancelada.")
+                    msg = html.escape(error or _("Autorização cancelada"))
                     body = (
                         "<!doctype html><html><head><meta charset='utf-8'><title>PodFlow</title>"
                         "</head><body style='font-family:system-ui;padding:40px;text-align:center'>"
-                        f"<h2>Não foi possível conectar</h2><p>{msg}</p></body></html>"
+                        f"<h2>{html.escape(_('Não foi possível conectar'))}</h2><p>{msg}</p></body></html>"
                     )
                     self.send_response(400)
                 encoded = body.encode("utf-8")

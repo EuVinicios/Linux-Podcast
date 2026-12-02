@@ -8,7 +8,7 @@ import sys
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk
 
-from . import config
+from . import config, i18n
 from .api.apple_service import AppleService
 from .api.itunes_service import ItunesService
 from .core.ai import AIManager
@@ -35,6 +35,7 @@ class PodFlowApplication(Adw.Application):
     def __init__(self):
         super().__init__(application_id=config.APP_ID,
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        i18n.configure()
         GLib.set_application_name(config.APP_NAME)
         self.add_main_option("version", ord("v"), GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              _("Mostrar a versão e sair"), None)
@@ -69,6 +70,7 @@ class PodFlowApplication(Adw.Application):
         self._load_style()
 
         self.db = Database()
+        i18n.configure(self.db.get_setting(i18n.LANGUAGE_SETTING, "system"))
         self.images = ImageCache()
         itunes = ItunesService()
         self.apple = AppleService(self.db, itunes)
@@ -156,6 +158,7 @@ class PodFlowApplication(Adw.Application):
         simple = {
             "quit": self.quit,
             "about": self._show_about,
+            "user-guide": self._open_user_guide,
             "preferences": lambda: PreferencesDialog().present(self.get_active_window()),
             "ai-preferences": lambda: PreferencesDialog("ai").present(self.get_active_window()),
             "account": lambda: PreferencesDialog("sync").present(self.get_active_window()),
@@ -300,6 +303,14 @@ class PodFlowApplication(Adw.Application):
 
     # -- dialogs -----------------------------------------------------------------------
 
+    @staticmethod
+    def _guide_url() -> str:
+        guide = {"en": "guide.html", "es": "guia-es.html"}.get(i18n.current_language(), "#guia")
+        return f"{config.WEBSITE}{guide}"
+
+    def _open_user_guide(self) -> None:
+        Gtk.UriLauncher.new(self._guide_url()).launch(self.get_active_window(), None, None, None)
+
     def _show_about(self) -> None:
         about = Adw.AboutDialog(
             application_name=config.APP_NAME,
@@ -316,12 +327,10 @@ class PodFlowApplication(Adw.Application):
             support_url=f"{config.WEBSITE}#perguntas",
             release_notes_version=config.VERSION,
             release_notes=_(
-                "<p>Refinamento de UX na transcrição ao vivo e nas Preferências.</p><ul>"
-                "<li>Diálogo de Preferências mais amplo (760×680) e seletores limpos sem cortes nos nomes de modelos e idiomas</li>"
-                "<li>Painel de transcrição com largura fixa confortável (460×540), rolagem animada suave e atualização incremental sem piscar</li>"
-                "<li>Quebra automática de blocos longos em frases naturais e acompanhamento linha a linha dentro de blocos altos</li>"
-                "<li>Otimização do look-ahead de transcrição ao vivo e indicador claro de “IA pausada”</li></ul>"),
+                "<p>O PodFlow agora tem interface em português do Brasil, inglês e espanhol.</p>"
+                "<p>Escolha o idioma em Preferências → Geral e reabra o app para aplicar.</p>"),
         )
+        about.add_link(_("Guia de uso"), self._guide_url())
         about.add_link(_("Código-fonte"), config.REPOSITORY)
         about.add_link(_("Política de privacidade"), f"{config.WEBSITE}privacidade.html")
         about.add_legal_section(
@@ -356,7 +365,7 @@ class PodFlowApplication(Adw.Application):
     def _show_add_feed(self) -> None:
         dialog = Adw.AlertDialog(heading=_("Adicionar podcast por feed RSS"),
                                  body=_("Cole o endereço do feed do podcast."))
-        entry = Gtk.Entry(placeholder_text="https://exemplo.com/feed.xml", activates_default=True,
+        entry = Gtk.Entry(placeholder_text="https://example.org/feed.xml", activates_default=True,
                           input_purpose=Gtk.InputPurpose.URL)
         dialog.set_extra_child(entry)
         dialog.add_response("cancel", _("Cancelar"))

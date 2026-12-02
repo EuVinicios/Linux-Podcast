@@ -6,6 +6,7 @@ import logging
 
 from gi.repository import Gio, GLib
 
+from ..i18n import _
 from .. import config
 from .player import MAX_RATE, MIN_RATE, PlayerState
 
@@ -199,7 +200,7 @@ class MprisService:
     def _on_get_property(self, _conn, _sender, _path, interface, name):
         value = self._properties(interface).get(name)
         if value is None:
-            raise GLib.Error(f"Propriedade desconhecida: {name}")
+            raise GLib.Error(_("Propriedade desconhecida: {name}").format(name=name))
         return value
 
     def _on_set_property(self, _conn, _sender, _path, interface, name, value) -> bool:
@@ -253,7 +254,7 @@ class MprisService:
                     pb.seek(seconds)
             elif method == "OpenUri":
                 invocation.return_dbus_error("org.mpris.MediaPlayer2.Error.NotSupported",
-                                             "OpenUri não é suportado")
+                                             _("OpenUri não é suportado"))
                 return
             invocation.return_value(None)
         except Exception as error:  # never leave a D-Bus call unanswered

@@ -13,6 +13,7 @@ import urllib.request
 import zlib
 from typing import Any
 
+from ..i18n import _
 from .. import config
 
 log = logging.getLogger(__name__)
@@ -61,14 +62,14 @@ def _decode_body(data: bytes, encoding: str) -> bytes:
 def get_bytes(url: str, *, timeout: float = DEFAULT_TIMEOUT, retries: int = 2,
               headers: dict[str, str] | None = None, max_bytes: int = MAX_BYTES) -> bytes:
     if config.OFFLINE:
-        raise OfflineError("Sem conexão (modo offline)", url=url)
+        raise OfflineError(_("Sem conexão (modo offline)"), url=url)
     last_error: NetworkError | None = None
     for attempt in range(retries + 1):
         try:
             with urllib.request.urlopen(_request(url, headers), timeout=timeout) as response:
                 data = response.read(max_bytes + 1)
                 if len(data) > max_bytes:
-                    raise NetworkError("Resposta grande demais", url=url)
+                    raise NetworkError(_("Resposta grande demais"), url=url)
                 return _decode_body(data, response.headers.get("Content-Encoding") or "")
         except urllib.error.HTTPError as error:
             last_error = NetworkError(f"HTTP {error.code}", status=error.code, url=url)
@@ -90,7 +91,7 @@ def get_json(url: str, **kwargs: Any) -> Any:
     try:
         return json.loads(data.decode("utf-8", errors="replace"))
     except ValueError as error:
-        raise NetworkError("Resposta JSON inválida", url=url) from error
+        raise NetworkError(_("Resposta JSON inválida"), url=url) from error
 
 
 def request(method: str, url: str, *, body: Any = None, form: dict[str, str] | None = None,
@@ -102,7 +103,7 @@ def request(method: str, url: str, *, body: Any = None, form: dict[str, str] | N
     for 2xx responses and raises :class:`NetworkError` (with ``status``) otherwise.
     """
     if config.OFFLINE:
-        raise OfflineError("Sem conexão (modo offline)", url=url)
+        raise OfflineError(_("Sem conexão (modo offline)"), url=url)
     merged = {"Accept": "application/json"}
     data = None
     if body is not None:
@@ -120,7 +121,7 @@ def request(method: str, url: str, *, body: Any = None, form: dict[str, str] | N
         with urllib.request.urlopen(req, timeout=timeout) as response:
             payload = response.read(max_bytes + 1)
             if len(payload) > max_bytes:
-                raise NetworkError("Resposta grande demais", url=url)
+                raise NetworkError(_("Resposta grande demais"), url=url)
             return response.status, _decode_body(payload,
                                                  response.headers.get("Content-Encoding") or "")
     except urllib.error.HTTPError as error:
@@ -140,7 +141,7 @@ def request(method: str, url: str, *, body: Any = None, form: dict[str, str] | N
 def open_stream(url: str, *, timeout: float = 30, headers: dict[str, str] | None = None):
     """Open a streaming response (caller closes it). No transparent decompression."""
     if config.OFFLINE:
-        raise OfflineError("Sem conexão (modo offline)", url=url)
+        raise OfflineError(_("Sem conexão (modo offline)"), url=url)
     request_headers = {"Accept-Encoding": "identity"}
     if headers:
         request_headers.update(headers)

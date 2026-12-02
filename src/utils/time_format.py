@@ -1,8 +1,4 @@
-"""Time, date, size and speed formatting in Brazilian Portuguese.
-
-Everything here is locale-independent on purpose: the pt_BR locale is not
-always installed, and the app's interface is written in Portuguese.
-"""
+"""Time, date, size and speed formatting for the active interface language."""
 
 from __future__ import annotations
 
@@ -10,10 +6,12 @@ import math
 import time
 from datetime import date, datetime
 
-MONTHS_SHORT = ("jan.", "fev.", "mar.", "abr.", "mai.", "jun.",
-                "jul.", "ago.", "set.", "out.", "nov.", "dez.")
-WEEKDAYS = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
-            "sexta-feira", "sábado", "domingo")
+from ..i18n import N_, _, current_language, ngettext
+
+MONTHS_SHORT = (N_("jan."), N_("fev."), N_("mar."), N_("abr."), N_("mai."), N_("jun."),
+                N_("jul."), N_("ago."), N_("set."), N_("out."), N_("nov."), N_("dez."))
+WEEKDAYS = (N_("Segunda-feira"), N_("Terça-feira"), N_("Quarta-feira"), N_("Quinta-feira"),
+            N_("Sexta-feira"), N_("Sábado"), N_("Domingo"))
 
 
 def format_clock(seconds: float | None) -> str:
@@ -58,12 +56,12 @@ def format_time_left(position: float, duration: float) -> str:
         return ""
     remaining = max(0, int(duration - position))
     if remaining < 60:
-        return "Falta menos de 1 min"
+        return _("Falta menos de 1 min")
     hours, rest = divmod(remaining, 3600)
     minutes = rest // 60
     if hours:
-        return f"Faltam {hours}h {minutes:02d}min"
-    return f"Faltam {minutes} min"
+        return _("Faltam {hours}h {minutes:02d}min").format(hours=hours, minutes=minutes)
+    return ngettext("Falta {minutes} min", "Faltam {minutes} min", minutes).format(minutes=minutes)
 
 
 def _to_date(timestamp: float) -> date:
@@ -78,15 +76,19 @@ def format_date(timestamp: float | None, now: float | None = None) -> str:
     day = _to_date(timestamp)
     delta = (today - day).days
     if delta == 0:
-        return "Hoje"
+        return _("Hoje")
     if delta == 1:
-        return "Ontem"
+        return _("Ontem")
     if 1 < delta < 7:
-        return WEEKDAYS[day.weekday()].capitalize()
-    label = f"{day.day} de {MONTHS_SHORT[day.month - 1]}"
-    if day.year != today.year:
-        label += f" de {day.year}"
-    return label
+        return _(WEEKDAYS[day.weekday()])
+    return _format_calendar_date(day, include_year=day.year != today.year)
+
+
+def _format_calendar_date(day: date, *, include_year: bool) -> str:
+    month = _(MONTHS_SHORT[day.month - 1])
+    if include_year:
+        return _("{day} de {month} de {year}").format(day=day.day, month=month, year=day.year)
+    return _("{day} de {month}").format(day=day.day, month=month)
 
 
 def format_relative(timestamp: float | None, now: float | None = None) -> str:
@@ -96,11 +98,11 @@ def format_relative(timestamp: float | None, now: float | None = None) -> str:
     now = now if now is not None else time.time()
     elapsed = max(0, int(now - timestamp))
     if elapsed < 60:
-        return "Agora mesmo"
+        return _("Agora mesmo")
     if elapsed < 3600:
-        return f"Há {elapsed // 60} min"
+        return _("Há {minutes} min").format(minutes=elapsed // 60)
     if elapsed < 6 * 3600 or _to_date(timestamp) == _to_date(now):
-        return f"Há {elapsed // 3600} h"
+        return _("Há {hours} h").format(hours=elapsed // 3600)
     return format_date(timestamp, now)
 
 
@@ -108,8 +110,7 @@ def format_long_date(timestamp: float | None) -> str:
     """25 de set. de 2026 (always with the year)."""
     if not timestamp or timestamp <= 0:
         return ""
-    day = _to_date(timestamp)
-    return f"{day.day} de {MONTHS_SHORT[day.month - 1]} de {day.year}"
+    return _format_calendar_date(_to_date(timestamp), include_year=True)
 
 
 def parse_duration(text: str | None) -> int:
@@ -131,7 +132,7 @@ def parse_duration(text: str | None) -> int:
 def format_speed(rate: float) -> str:
     """1×, 1,25×, 0,75×."""
     text = f"{rate:.2f}".rstrip("0").rstrip(".")
-    return text.replace(".", ",") + "×"
+    return localize_decimal(text) + "×"
 
 
 def format_size(num_bytes: int | None) -> str:
@@ -146,4 +147,8 @@ def format_size(num_bytes: int | None) -> str:
         unit += 1
     if unit == 0:
         return f"{int(value)} B"
-    return f"{value:.1f}".replace(".", ",") + f" {units[unit]}"
+    return localize_decimal(f"{value:.1f}") + f" {units[unit]}"
+
+
+def localize_decimal(number: str) -> str:
+    return number if current_language() == "en" else number.replace(".", ",")

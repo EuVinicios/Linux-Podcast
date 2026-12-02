@@ -8,6 +8,7 @@
   <name>PodFlow</name>
   <summary>Listen to podcasts with Brazilian charts and synced transcripts</summary>
   <summary xml:lang="pt-BR">Ouça podcasts com rankings do Brasil e transcrições sincronizadas</summary>
+  <summary xml:lang="es">Escucha podcasts con listas de Brasil y transcripciones sincronizadas</summary>
 
   <developer id="io.github.euvinicios">
     <name>EuVinicios</name>
@@ -22,23 +23,35 @@
       Descubra o que está em alta no Brasil com o PodFlow, um app de podcasts
       para o GNOME. Explore os rankings, siga seus programas e retome de onde parou.
     </p>
+    <p xml:lang="es">
+      Descubre qué se escucha en Brasil con PodFlow, un reproductor de podcasts para
+      GNOME. Explora las listas, sigue tus programas y retoma donde lo dejaste.
+    </p>
     <ul>
       <li>Top Podcasts and Top Episodes charts with category filters</li>
       <li xml:lang="pt-BR">Rankings Top Podcasts e Top Episódios com filtro por categoria</li>
+      <li xml:lang="es">Listas de podcasts y episodios con filtros por categoría</li>
       <li>Featured shows and genre shelves, plus search and manual RSS subscriptions</li>
       <li xml:lang="pt-BR">Destaques e prateleiras por gênero, busca e adição de podcasts pelo RSS</li>
+      <li xml:lang="es">Programas destacados, secciones por género, búsqueda y suscripciones por RSS</li>
       <li>Up Next queue, playback progress, and unread episode indicators</li>
       <li xml:lang="pt-BR">Fila A Seguir, progresso de reprodução e indicadores de episódios novos</li>
+      <li xml:lang="es">Cola A continuación, progreso de reproducción e indicadores de episodios nuevos</li>
       <li>Timed transcripts from compatible RSS feeds, with search and phrase repeat</li>
       <li xml:lang="pt-BR">Transcrições cronometradas de feeds RSS compatíveis, com busca e repetição de frases</li>
+      <li xml:lang="es">Transcripciones con marcas de tiempo de feeds RSS compatibles, con búsqueda y repetición de frases</li>
       <li>Optional live transcription, bilingual translations, and a language study notebook</li>
       <li xml:lang="pt-BR">Transcrição ao vivo, tradução bilíngue e caderno de estudos de idiomas</li>
+      <li xml:lang="es">Transcripción en directo opcional, traducciones bilingües y cuaderno de estudio de idiomas</li>
       <li>Offline downloads, a sleep timer, and pitch-preserving speed from 0.5× to 2.5×</li>
       <li xml:lang="pt-BR">Downloads offline, timer de sono e velocidade de 0,5× a 2,5× sem alterar o tom da voz</li>
+      <li xml:lang="es">Descargas sin conexión, temporizador de apagado y velocidad de 0,5× a 2,5× sin cambiar el tono</li>
       <li>Optional sync with gpodder.net, Nextcloud, or another compatible server</li>
       <li xml:lang="pt-BR">Sincronização opcional com gpodder.net, Nextcloud ou outro servidor compatível</li>
+      <li xml:lang="es">Sincronización opcional con gpodder.net, Nextcloud u otro servidor compatible</li>
       <li>Light and dark styles, adaptive layout, and system media controls</li>
       <li xml:lang="pt-BR">Temas claro e escuro, layout adaptável e controles de mídia do sistema</li>
+      <li xml:lang="es">Temas claro y oscuro, diseño adaptable y controles multimedia del sistema</li>
     </ul>
     <p>
       Read transcripts provided by podcasts without an account. Live transcription,
@@ -50,6 +63,14 @@
       ao vivo, as traduções e as explicações de expressões usam sua própria chave do OpenRouter.
       O serviço pode cobrar pelo uso.
     </p>
+    <p xml:lang="es">
+      Lee las transcripciones de los podcasts sin una cuenta. Para transcribir en directo,
+      traducir o explicar expresiones, usa tu propia clave de API de OpenRouter.
+      OpenRouter puede cobrar por el uso.
+    </p>
+    <p>The interface is available in Brazilian Portuguese, English, and Spanish.</p>
+    <p xml:lang="pt-BR">A interface está disponível em português do Brasil, inglês e espanhol.</p>
+    <p xml:lang="es">La interfaz está disponible en portugués de Brasil, inglés y español.</p>
   </description>
 
   <launchable type="desktop-id">io.github.euvinicios.PodFlow.desktop</launchable>
@@ -84,6 +105,9 @@
     <keyword xml:lang="pt-BR">rankings</keyword>
     <keyword xml:lang="pt-BR">transcrição</keyword>
     <keyword xml:lang="pt-BR">tradução</keyword>
+    <keyword xml:lang="es">pódcast</keyword>
+    <keyword xml:lang="es">transcripción</keyword>
+    <keyword xml:lang="es">traducción</keyword>
   </keywords>
 
   <branding>
@@ -93,38 +117,66 @@
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/a1aedf18915b6608d3d8e8679c72921b1eea7fe7/data/screenshots/explore.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/explore-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/explore.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/explore-es.png</image>
       <caption>Browse featured shows and new releases</caption>
       <caption xml:lang="pt-BR">Explore os destaques e os lançamentos</caption>
+      <caption xml:lang="es">Explora los programas destacados y los estrenos</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/a1aedf18915b6608d3d8e8679c72921b1eea7fe7/data/screenshots/study.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/study-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/study.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/study-es.png</image>
       <caption>Read bilingual transcripts and repeat phrases</caption>
       <caption xml:lang="pt-BR">Leia a transcrição bilíngue e repita frases</caption>
+      <caption xml:lang="es">Lee transcripciones bilingües y repite frases</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/a1aedf18915b6608d3d8e8679c72921b1eea7fe7/data/screenshots/charts.png</image>
-      <caption>Top podcasts in Brazil</caption>
-      <caption xml:lang="pt-BR">Rankings dos podcasts mais ouvidos no Brasil</caption>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/queue-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/queue.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/queue-es.png</image>
+      <caption>Continue listening with the Up Next queue</caption>
+      <caption xml:lang="pt-BR">Continue ouvindo com a fila A Seguir</caption>
+      <caption xml:lang="es">Sigue escuchando con la cola A continuación</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/a1aedf18915b6608d3d8e8679c72921b1eea7fe7/data/screenshots/podcast.png</image>
-      <caption>Show page with episodes</caption>
-      <caption xml:lang="pt-BR">Página do programa com a lista de episódios</caption>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/sync-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/sync.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/sync-es.png</image>
+      <caption>Sync shows and playback progress</caption>
+      <caption xml:lang="pt-BR">Sincronize programas e progresso de reprodução</caption>
+      <caption xml:lang="es">Sincroniza tus programas y el progreso</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/a1aedf18915b6608d3d8e8679c72921b1eea7fe7/data/screenshots/listen-now.png</image>
-      <caption>Listen Now with the Up Next queue</caption>
-      <caption xml:lang="pt-BR">Início com Continuar Ouvindo e a fila A Seguir</caption>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/language-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/language.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/language-es.png</image>
+      <caption>Choose your interface language in Preferences</caption>
+      <caption xml:lang="pt-BR">Escolha o idioma da interface nas Preferências</caption>
+      <caption xml:lang="es">Elige el idioma de la interfaz en Preferencias</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/a1aedf18915b6608d3d8e8679c72921b1eea7fe7/data/screenshots/sync.png</image>
-      <caption>Sync your shows with gpodder.net or Nextcloud</caption>
-      <caption xml:lang="pt-BR">Sincronize seus programas com gpodder.net ou Nextcloud</caption>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/add-feed-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/add-feed.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/add-feed-es.png</image>
+      <caption>Add a podcast from its RSS feed</caption>
+      <caption xml:lang="pt-BR">Adicione um podcast pelo feed RSS</caption>
+      <caption xml:lang="es">Añade un podcast desde su feed RSS</caption>
     </screenshot>
   </screenshots>
 
   <releases>
+    <release version="0.8.0" date="2026-12-02">
+      <description>
+        <p>Use PodFlow in Brazilian Portuguese, English, or Spanish. Change the interface language under Preferences → General and reopen the app.</p>
+        <p xml:lang="pt-BR">Use o PodFlow em português do Brasil, inglês ou espanhol. Escolha o idioma em Preferências → Geral e reabra o app.</p>
+        <p xml:lang="es">Usa PodFlow en portugués de Brasil, inglés o español. Elige el idioma en Preferencias → General y vuelve a abrir la aplicación.</p>
+        <p>The website now has instructions for adding RSS feeds, configuring AI transcription, and setting up sync.</p>
+        <p xml:lang="pt-BR">O site agora tem guias para adicionar feeds RSS, configurar a transcrição por IA e sincronizar seus podcasts.</p>
+        <p xml:lang="es">El sitio web ahora incluye guías para añadir feeds RSS, configurar la transcripción con IA y sincronizar tus podcasts.</p>
+      </description>
+    </release>
     <release version="0.7.2" date="2026-12-01">
       <description>
         <p>Bilingual transcripts now show each translation directly below its corresponding phrase.</p>
