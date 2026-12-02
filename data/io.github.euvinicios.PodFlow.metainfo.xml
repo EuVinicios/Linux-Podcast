@@ -109,6 +109,15 @@
   </screenshots>
 
   <releases>
+    <release version="0.7.2" date="2026-12-01">
+      <description>
+        <p>Bilingual transcripts now show each translation directly below its corresponding phrase.</p>
+        <ul>
+          <li>Phrase pairs keep the original words highlighted in sync with playback.</li>
+          <li>Previously saved translations stay visible while the phrase pairs are cached.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.1" date="2026-11-26">
       <description>
         <p>UX polish for Preferences and synchronized live transcripts.</p>

@@ -23,7 +23,7 @@ from ..models import Episode, Podcast, StudyNote, TranscriptSegment, TranscriptW
 from ..utils import tasks
 from . import seed_data
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS podcasts (
@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS transcript_segments (
     text        TEXT NOT NULL,
     speaker     TEXT NOT NULL DEFAULT '',
     translation TEXT NOT NULL DEFAULT '',
+    translation_parts_json TEXT NOT NULL DEFAULT '',
     words_json  TEXT NOT NULL DEFAULT '',
     source      TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (episode_id, start_time)
@@ -321,6 +322,12 @@ class Database(GObject.Object):
             if "transcript_type" not in cols:
                 self._conn.execute(
                     "ALTER TABLE episodes ADD COLUMN transcript_type TEXT NOT NULL DEFAULT ''")
+            transcript_cols = {row["name"] for row in self._conn.execute(
+                "PRAGMA table_info(transcript_segments)")}
+            if "translation_parts_json" not in transcript_cols:
+                self._conn.execute(
+                    "ALTER TABLE transcript_segments ADD COLUMN translation_parts_json "
+                    "TEXT NOT NULL DEFAULT ''")
             self._conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _seed(self) -> None:
@@ -862,7 +869,8 @@ class Database(GObject.Object):
 
     def list_transcript_segments(self, episode_id: str) -> list[TranscriptSegment]:
         rows = self._query(
-            "SELECT start_time, end_time, text, speaker, translation, words_json, source "
+            "SELECT start_time, end_time, text, speaker, translation, translation_parts_json, "
+            "words_json, source "
             "FROM transcript_segments WHERE episode_id = ? ORDER BY start_time",
             (episode_id,),
         )
@@ -873,6 +881,7 @@ class Database(GObject.Object):
                 text=r["text"],
                 speaker=r["speaker"],
                 translation=r["translation"],
+                translation_parts=json.loads(r["translation_parts_json"] or "[]"),
                 words=self._decode_words(r["words_json"]),
                 source=r["source"],
             )
@@ -915,6 +924,9 @@ class Database(GObject.Object):
                                           ELSE transcript_segments.speaker END,
                            translation = CASE WHEN excluded.translation != '' THEN excluded.translation
                                               ELSE transcript_segments.translation END,
+                           translation_parts_json = CASE WHEN excluded.text = transcript_segments.text
+                                                         THEN transcript_segments.translation_parts_json
+                                                         ELSE '' END,
                            words_json = CASE WHEN excluded.words_json != '' THEN excluded.words_json
                                              ELSE transcript_segments.words_json END,
                            source = excluded.source""",
@@ -931,6 +943,18 @@ class Database(GObject.Object):
                 "UPDATE transcript_segments SET translation = ? "
                 "WHERE episode_id = ? AND start_time = ?",
                 [(text, episode_id, round(start, 3)) for start, text in translations.items()],
+            )
+        self._emit("transcript-changed", episode_id)
+
+    def save_bilingual_translations(self, episode_id: str,
+                                    translations: list[tuple[TranscriptSegment, list[str]]]) -> None:
+        with self._tx() as conn:
+            conn.executemany(
+                "UPDATE transcript_segments SET "
+                "translation = CASE WHEN trim(translation) = '' THEN ? ELSE translation END, "
+                "translation_parts_json = ? WHERE episode_id = ? AND start_time = ? AND text = ?",
+                [(" ".join(parts), json.dumps(parts, ensure_ascii=False) if len(parts) > 1 else "",
+                  episode_id, round(seg.start, 3), seg.text) for seg, parts in translations],
             )
         self._emit("transcript-changed", episode_id)
 

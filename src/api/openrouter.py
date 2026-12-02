@@ -470,25 +470,22 @@ def translate_segments(api_key: str, texts: list[str], *,
     numbered = [{"i": idx, "t": text} for idx, text in enumerate(texts)]
     system = (
         f"You are a concise, natural translator for podcast language learners. "
-        f"Translate each podcast transcript line into {lang_name}. "
-        f"Preserve natural spoken tone. Return ONLY valid JSON: "
-        f'{{"translations": ["line 0", "line 1", ...]}} with the exact same number of items.'
+        f"Translate each podcast transcript phrase into {lang_name}, in input order. "
+        "Use nearby phrases for context. Each translation must cover only its own phrase. "
+        "Preserve natural spoken tone and keep fragments as fragments. Return ONLY valid JSON: "
+        '{"translations": ["phrase 0", "phrase 1", ...]} with the exact same number of items.'
     )
     user = json.dumps({"items": numbered}, ensure_ascii=False)
     parsed, cost = _chat_json(api_key, model, system, user,
                               max_tokens=max(400, len(texts) * 90))
     translations: list[str] = []
     if isinstance(parsed, dict) and isinstance(parsed.get("translations"), list):
-        translations = [str(item).strip() for item in parsed["translations"]]
+        translations = parsed["translations"]
     elif isinstance(parsed, list):
-        translations = [str(item).strip() for item in parsed]
+        translations = parsed
     if len(translations) != len(texts):
-        # Pad or trim safely so alignment never breaks
-        if len(translations) < len(texts):
-            translations.extend([""] * (len(texts) - len(translations)))
-        else:
-            translations = translations[:len(texts)]
-    return translations, cost
+        return [""] * len(texts), cost
+    return [item.strip() if isinstance(item, str) else "" for item in translations], cost
 
 
 def explain_phrase(api_key: str, phrase: str, *,

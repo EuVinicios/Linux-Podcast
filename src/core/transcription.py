@@ -26,6 +26,7 @@ from ..api.transcript_parser import parse_transcript
 from ..i18n import _
 from ..models import Episode, StudyNote, TranscriptSegment
 from ..utils import tasks
+from ..utils.text import split_translation_phrases
 from .audio_chunks import AudioExtractionCancelled, AudioExtractionError, extract_wav_chunk
 
 log = logging.getLogger(__name__)
@@ -392,33 +393,59 @@ class TranscriptionManager(GObject.Object):
             self._translating.add(episode_id)
 
         segments = self.db.list_transcript_segments(episode_id)
-        missing = [s for s in segments if not s.translation.strip()]
+        missing = []
+        for seg in segments:
+            phrases = split_translation_phrases(seg.text)
+            if phrases and (not seg.translation.strip()
+                            or (len(phrases) > 1 and len(seg.translation_parts) != len(phrases))):
+                missing.append((seg, phrases))
         if not missing:
             with self._lock:
                 self._translating.discard(episode_id)
             return
 
         # Prioritize segments starting at/near the user's current listening position.
-        missing.sort(key=lambda s: (0 if s.end >= around_time - 5.0 else 1, abs(s.start - around_time)))
-        batch = missing[:TRANSLATION_BATCH]
+        missing.sort(key=lambda item: (
+            max(item[0].start - around_time, around_time - item[0].end, 0.0),
+            -item[0].start,
+        ))
+        batch: list[tuple[TranscriptSegment, list[str]]] = []
+        size = 0
+        for seg, phrases in missing:
+            if batch and size + len(phrases) > TRANSLATION_BATCH:
+                break
+            batch.append((seg, phrases))
+            size += len(phrases)
+        batch.sort(key=lambda item: item[0].start)
         model = self.ai.study_model
         target_lang = self.ai.target_language
 
-        def worker() -> dict[float, str]:
+        def worker() -> list[tuple[TranscriptSegment, list[str]]]:
             api_key = self.ai.get_api_key()
             if not api_key:
                 raise openrouter.OpenRouterError(_("Chave do OpenRouter não encontrada"))
-            texts = [s.text for s in batch]
+            texts = [phrase for _, phrases in batch for phrase in phrases]
             translated, cost = openrouter.translate_segments(
                 api_key, texts, model=model, target_lang=target_lang)
             self.ai.record_usage(cost)
-            return {seg.start: tr for seg, tr in zip(batch, translated) if tr}
+            result = []
+            index = 0
+            for seg, phrases in batch:
+                end = index + len(phrases)
+                parts = translated[index:end]
+                if len(parts) == len(phrases) and all(parts):
+                    result.append((seg, parts))
+                index = end
+            return result
 
-        def done(mapping: dict[float, str]) -> None:
-            with self._lock:
-                self._translating.discard(episode_id)
-            if mapping:
-                self.db.update_segment_translations(episode_id, mapping)
+        def done(translations: list[tuple[TranscriptSegment, list[str]]]) -> None:
+            try:
+                if translations:
+                    self.db.save_bilingual_translations(episode_id, translations)
+            finally:
+                with self._lock:
+                    self._translating.discard(episode_id)
+            if translations:
                 self.emit("translation-updated", episode_id)
 
         def failed(error: BaseException) -> None:

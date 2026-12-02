@@ -348,6 +348,33 @@ class OpenRouterAndTranscriptionTests(unittest.TestCase):
         self.assertEqual(segs[0].source, "rss")
         self.assertEqual(self.server.stt_calls, [])
 
+    def test_bilingual_translation_pairs_refine_the_cached_block(self):
+        episode_id = self.ep_ai.id
+        phrases = ["We need to earn people's trust,", "and I don't think you do that by simply going back."]
+        text = " ".join(phrases)
+        self.db.save_transcript_segments(episode_id, [
+            TranscriptSegment(0, 9, text, translation="Tradução anterior.", source="openrouter"),
+            TranscriptSegment(9, 11, "Dr. Lee will be back.", source="openrouter"),
+        ])
+        connected = []
+        self.ai.connect_with_key(API_KEY, on_done=connected.append, on_error=connected.append)
+        self.assertTrue(run_until(lambda: connected, 5))
+        self.assertTrue(self.ai.configured)
+        updated = []
+        self.manager.connect("translation-updated", lambda _m, eid: updated.append(eid))
+        self.manager.translate_missing_segments(episode_id, around_time=4)
+        self.assertTrue(run_until(lambda: updated, 5))
+
+        segments = self.manager.segments_for(episode_id)
+        self.assertEqual([s.start for s in segments], [0, 9])
+        self.assertEqual(segments[0].text, text)
+        self.assertEqual(segments[0].translation, "Tradução anterior.")
+        self.assertEqual(segments[0].translation_parts, [f"PT: {phrase}" for phrase in phrases])
+        self.assertEqual(segments[1].translation, "PT: Dr. Lee will be back.")
+        self.manager.translate_missing_segments(episode_id, around_time=4)
+        self.assertNotIn(episode_id, self.manager._translating)
+        self.assertEqual(len(self.server.chat_calls), 1)
+
     def test_pkce_loopback_and_exchange(self):
         received = {}
         srv = openrouter.PKCECallbackServer(lambda code, err: received.update(code=code, err=err))

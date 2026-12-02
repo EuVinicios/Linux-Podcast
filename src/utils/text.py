@@ -1,4 +1,4 @@
-"""Convert podcast HTML (show notes) into plain text or safe Pango markup."""
+"""Text helpers for show notes and transcript display."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from html.parser import HTMLParser
 
 _WS = re.compile(r"[ \t\r\f\v]+")
 _BLANK_LINES = re.compile(r"\n{3,}")
+_PHRASE_BREAK = re.compile(r'''([.!?]+|[,;:—])["”’»)\]]*\s+|[。！？；][」』）]*''')
+_ABBREVIATION = re.compile(r"\b(?:(?!I)[A-Z]|(?i:Mr|Mrs|Ms|Dr|Prof|Sr|Sra|Jr|St|vs|etc))\.$")
 
 _BLOCK_TAGS = {"p", "div", "section", "article", "ul", "ol", "h1", "h2", "h3",
                "h4", "h5", "h6", "blockquote", "table", "tr"}
@@ -133,6 +135,30 @@ def summarize(source: str | None, limit: int = 300) -> str:
         return text
     cut = text[:limit].rsplit(" ", 1)[0]
     return cut.rstrip(" ,.;:-") + "…"
+
+
+def split_translation_phrases(text: str) -> list[str]:
+    """Keep phrases independent of the label width and preserve their punctuation."""
+    phrases: list[str] = []
+    start = 0
+    for boundary in _PHRASE_BREAK.finditer(text):
+        phrase = text[start:boundary.end()].strip()
+        rest = text[boundary.end():]
+        if not rest.strip():
+            break
+        punctuation = boundary.group(1)
+        if punctuation == "." and _ABBREVIATION.search(phrase.rstrip('"”’»)]')):
+            continue
+        if punctuation in {",", ";", ":", "—"}:
+            # Leave short lead-ins and list items with the surrounding phrase.
+            next_phrase = _PHRASE_BREAK.split(rest, maxsplit=1)[0]
+            if len(phrase.split()) < 4 or len(next_phrase.split()) < 4:
+                continue
+        phrases.append(phrase)
+        start = boundary.end()
+    if tail := text[start:].strip():
+        phrases.append(tail)
+    return phrases
 
 
 def initials(title: str, count: int = 2) -> str:
