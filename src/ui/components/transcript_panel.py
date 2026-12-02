@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 import time
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from ...i18n import _
-from ...models import Episode, StudyNote, TranscriptSegment
+from ...models import Episode, StudyNote, TranscriptSegment, TranscriptWord
+from ...utils.text import split_translation_phrases
 from ...utils.time_format import format_clock
 from ..helpers import clear, get_app, label
 
@@ -16,22 +18,13 @@ def _escape(text: str) -> str:
     return GLib.markup_escape_text(text)
 
 
-def _render_word_markup(segment: TranscriptSegment, position: float) -> str:
-    """Smooth progressive word reveal without font-weight/underline line reflow."""
-    if not segment.words:
-        return _escape(segment.text)
-    dark = Adw.StyleManager.get_default().get_dark()
-    accent = "#c88cff" if dark else "#7224d8"
-    parts: list[str] = []
-    for word in segment.words:
-        escaped = _escape(word.word)
-        if word.start - 0.06 <= position <= word.end + 0.06:
-            parts.append(f"<span foreground='{accent}'>{escaped}</span>")
-        elif position > word.end + 0.06:
-            parts.append(escaped)
-        else:
-            parts.append(f"<span alpha='48%'>{escaped}</span>")
-    return " ".join(parts)
+def _word_markup(text: str, word: TranscriptWord, position: float, accent: str) -> str:
+    escaped = _escape(text)
+    if word.start - 0.06 <= position <= word.end + 0.06:
+        return f"<span foreground='{accent}'>{escaped}</span>"
+    if position < word.start - 0.06:
+        return f"<span alpha='48%'>{escaped}</span>"
+    return escaped
 
 
 class _CueRow(Gtk.Box):
@@ -44,7 +37,11 @@ class _CueRow(Gtk.Box):
         self.segment = segment
         self._active = False
         self._past = False
-        self._last_word_key = ""
+        self._position = segment.start
+        self._on_seek = on_seek
+        self._phrases = split_translation_phrases(segment.text)
+        self._shown_translations: list[str] = []
+        self._phrase_labels: list[tuple[Gtk.Label, list[tuple[int, int, TranscriptWord]]]] = []
 
         top = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
         time_lbl = label(format_clock(segment.start),
@@ -72,23 +69,108 @@ class _CueRow(Gtk.Box):
 
         self.text_label = label(segment.text, ("transcript-text",), wrap=True,
                                 xalign=0.0, max_width_chars=10)
+        self._connect_seek(self.text_label)
         self.append(self.text_label)
 
         self.translation_label = label(segment.translation, ("transcript-translation", "dim-label"),
                                        wrap=True, xalign=0.0, max_width_chars=10)
-        self.translation_label.set_visible(bilingual and bool(segment.translation))
         self.append(self.translation_label)
+        self._phrase_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.append(self._phrase_box)
+        self.set_bilingual(bilingual)
 
+    def _connect_seek(self, widget: Gtk.Label) -> None:
         click = Gtk.GestureClick()
-        click.connect("released", lambda _g, _n, _x, _y: on_seek(segment))
-        self.text_label.add_controller(click)
-        self.text_label.set_cursor_from_name("pointer")
+        click.connect("released", lambda *_: self._on_seek(self.segment))
+        widget.add_controller(click)
+        widget.set_cursor_from_name("pointer")
 
     def set_bilingual(self, enabled: bool) -> None:
+        translations = self.segment.translation_parts
+        paired = enabled and len(translations) == len(self._phrases) > 1
+        if paired and self._shown_translations != translations:
+            self._build_phrase_pairs(translations)
+        self._phrase_box.set_visible(paired)
+        self.text_label.set_visible(not paired)
         self.translation_label.set_text(self.segment.translation)
-        self.translation_label.set_visible(enabled and bool(self.segment.translation))
+        self.translation_label.set_visible(enabled and not paired and bool(self.segment.translation))
+        if self._active:
+            self._update_word_highlight()
+
+    def needs_translation(self) -> bool:
+        return bool(self._phrases) and (not self.segment.translation.strip()
+                                      or (len(self._phrases) > 1
+                                          and len(self.segment.translation_parts) != len(self._phrases)))
+
+    def _build_phrase_pairs(self, translations: list[str]) -> None:
+        clear(self._phrase_box)
+        self._phrase_labels.clear()
+        text = self.segment.text
+        word_spans = []
+        cursor = 0
+        for word in self.segment.words:
+            token = word.word
+            start = text.find(token, cursor)
+            if start < 0:
+                token = re.sub(r"^\W+|\W+$", "", token)
+                start = text.find(token, cursor) if token else -1
+            if start >= 0:
+                cursor = start + len(token)
+                word_spans.append((start, cursor, word))
+
+        phrase_end = 0
+        for phrase, translation in zip(self._phrases, translations):
+            original = label(phrase, ("transcript-text",), wrap=True, max_width_chars=10)
+            self._connect_seek(original)
+            self._phrase_box.append(original)
+            self._phrase_box.append(label(translation, ("transcript-translation", "dim-label"),
+                                          wrap=True, max_width_chars=10))
+
+            phrase_start = text.index(phrase, phrase_end)
+            phrase_end = phrase_start + len(phrase)
+            spans = [(start - phrase_start, end - phrase_start, word)
+                     for start, end, word in word_spans if phrase_start <= start < end <= phrase_end]
+            self._phrase_labels.append((original, spans))
+        self._shown_translations = translations.copy()
+
+    def _update_word_highlight(self) -> None:
+        if not self.segment.words:
+            return
+        accent = "#c88cff" if Adw.StyleManager.get_default().get_dark() else "#7224d8"
+        if not self._phrase_box.get_visible():
+            markup = " ".join(_word_markup(w.word, w, self._position, accent)
+                              for w in self.segment.words)
+            if markup != self.text_label.get_label():
+                self.text_label.set_markup(markup)
+            return
+
+        for original, spans in self._phrase_labels:
+            plain = original.get_text()
+            parts = []
+            cursor = 0
+            for start, end, word in spans:
+                parts.append(_escape(plain[cursor:start]))
+                parts.append(_word_markup(plain[start:end], word, self._position, accent))
+                cursor = end
+            parts.append(_escape(plain[cursor:]))
+            markup = "".join(parts)
+            if markup != original.get_label():
+                original.set_markup(markup)
+
+    def phrase_word_location(self, position: float) -> tuple[Gtk.Label, int] | None:
+        """Locate the spoken word within the visible original/translation pairs."""
+        if not self._phrase_box.get_visible():
+            return None
+        location = None
+        for original, spans in self._phrase_labels:
+            for start, _, word in spans:
+                location = original, len(original.get_text()[:start].encode("utf-8"))
+                if position <= word.end + 0.08:
+                    return location
+        return location
 
     def set_state(self, *, active: bool, past: bool, position: float) -> None:
+        self._position = position
         if past != self._past:
             self._past = past
             if past:
@@ -101,16 +183,11 @@ class _CueRow(Gtk.Box):
                 self.add_css_class("active")
             else:
                 self.remove_css_class("active")
-                self._last_word_key = ""
                 self.text_label.set_text(self.segment.text)
-        if active and self.segment.words:
-            markup = _render_word_markup(self.segment, position)
-            if markup != self._last_word_key:
-                self._last_word_key = markup
-                try:
-                    self.text_label.set_markup(markup)
-                except GLib.Error:
-                    self.text_label.set_text(self.segment.text)
+                for original, _ in self._phrase_labels:
+                    original.set_text(original.get_text())
+        if active:
+            self._update_word_highlight()
 
 
 class TranscriptPanel(Gtk.Box):
@@ -274,7 +351,7 @@ class TranscriptPanel(Gtk.Box):
         if not has_free and self.ai.configured and self.ai.auto_transcribe:
             self.transcription.start_live(self._episode, self.playback.position)
         if self._bilingual and self._segments:
-            self._maybe_request_translations()
+            self._maybe_request_translations(self.playback.position)
         self._sync_controls()
         if self._auto_follow:
             GLib.timeout_add(120, self._scroll_active_deferred)
@@ -338,6 +415,7 @@ class TranscriptPanel(Gtk.Box):
                 s for s in all_segments
                 if query in s.text.lower() or query in s.translation.lower()
                 or query in s.speaker.lower()
+                or any(query in part.lower() for part in s.translation_parts)
             ]
         else:
             filtered = all_segments
@@ -347,12 +425,14 @@ class TranscriptPanel(Gtk.Box):
                 and all(abs(a.start - b.start) < 1e-3 and a.text == b.text
                         for a, b in zip(self._segments, filtered))):
             for seg, row in zip(filtered, self._rows):
-                if seg.translation != row.segment.translation:
+                if (seg.translation != row.segment.translation
+                        or seg.translation_parts != row.segment.translation_parts):
                     row.segment.translation = seg.translation
+                    row.segment.translation_parts = seg.translation_parts
                     row.set_bilingual(self._bilingual)
             new_items = filtered[len(self._segments):]
             if new_items:
-                self._segments = filtered
+                self._segments.extend(new_items)
                 for seg in new_items:
                     row = _CueRow(
                         seg,
@@ -497,22 +577,22 @@ class TranscriptPanel(Gtk.Box):
         """Estimate vertical pixel offset of the currently spoken word inside a tall cue."""
         seg = row.segment
         if seg.words:
-            # Find active word byte offset in the plain label text for exact Pango layout Y.
-            byte_offset = 0
-            found = False
-            for idx, word in enumerate(seg.words):
-                if position <= word.end + 0.08:
-                    found = True
-                    break
-                byte_offset += len(word.word.encode("utf-8")) + 1
-            if not found:
-                byte_offset = max(0, len(" ".join(w.word for w in seg.words).encode("utf-8")) - 1)
-            layout = row.text_label.get_layout()
+            location = row.phrase_word_location(position)
+            if location is not None:
+                text_label, byte_offset = location
+            else:
+                text_label = row.text_label
+                byte_offset = 0
+                for word in seg.words:
+                    if position <= word.end + 0.08:
+                        break
+                    byte_offset += len(word.word.encode("utf-8")) + 1
+            layout = text_label.get_layout() if text_label.get_visible() else None
             if layout is not None:
                 text_len = len(layout.get_text().encode("utf-8"))
                 pos_rect = layout.index_to_pos(min(byte_offset, max(0, text_len - 1)))
                 word_y = max(0.0, pos_rect.y / Pango.SCALE)
-                ok_lbl, lbl_rect = row.text_label.compute_bounds(row)
+                ok_lbl, lbl_rect = text_label.compute_bounds(row)
                 top_pad = lbl_rect.get_y() if ok_lbl else 24.0
                 return top_pad + word_y
         # Proportional fallback when there are no word timestamps
@@ -631,10 +711,11 @@ class TranscriptPanel(Gtk.Box):
     def _maybe_request_translations(self, around_time: float = 0.0) -> None:
         if self._episode is None or self.transcription is None or not self._bilingual:
             return
-        missing = any(not s.translation.strip() for s in self._segments)
-        if not missing:
+        if not any(row.needs_translation() for row in self._rows):
             return
         if not self.ai.configured:
+            if all(s.translation.strip() for s in self._segments):
+                return
             app = get_app()
             if app is not None:
                 app._toast(_("Conecte sua chave do OpenRouter nas Preferências para tradução bilíngue"))
@@ -832,12 +913,8 @@ class TranscriptPanel(Gtk.Box):
     def _on_translation_updated(self, _mgr, episode_id: str) -> None:
         if self._episode is None or self._episode.id != episode_id:
             return
-        fresh = {s.start: s.translation for s in self.transcription.segments_for(episode_id)}
-        for seg, row in zip(self._segments, self._rows):
-            tr = fresh.get(seg.start, "")
-            if tr:
-                seg.translation = tr
-                row.set_bilingual(self._bilingual)
+        self._reload_segments()
+        self._sync_controls()
 
     def _on_state_changed(self, _mgr, episode_id: str, _state: str, _detail: str) -> None:
         if self._episode is None or self._episode.id != episode_id:

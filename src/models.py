@@ -129,6 +129,7 @@ class TranscriptSegment:
     translation: str = ""
     words: list[TranscriptWord] = field(default_factory=list)
     source: str = ""
+    translation_parts: list[str] = field(default_factory=list)
 
 
 @dataclass
