@@ -1,7 +1,6 @@
 name: podflow
-# Title, summary, description and version come from the AppStream metainfo
-# (parse-info), so the Snap Store and the Ubuntu App Center show exactly what
-# GNOME Software shows. License and links are explicit for the store listing.
+# parse-info sets the package title, summary, description and version from
+# AppStream. The public Snap Store listing has its own text and media.
 adopt-info: podflow
 icon: data/icons/hicolor/scalable/apps/io.github.euvinicios.PodFlow.svg
 license: GPL-3.0-or-later

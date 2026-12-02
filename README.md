@@ -33,6 +33,10 @@ Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
   dos programas que você segue.
 - **Biblioteca**: podcasts seguidos com selo de novidades, episódios salvos, downloads,
   últimos episódios e reproduções recentes.
+- **Transcrição e estudo de idiomas**: acompanhe transcrições cronometradas de feeds RSS,
+  busque palavras e repita frases. Com sua própria chave do OpenRouter, você também pode
+  gerar transcrições ao vivo, ver traduções frase a frase e salvar expressões no caderno
+  de estudos. O OpenRouter pode cobrar pelo uso.
 - **Página do programa**: cabeçalho imersivo, botão que continua o episódio em andamento,
   descrição com “Ver mais”, filtros Todos / Não ouvidos / Baixados e ordem dos episódios.
 - **Player sempre à mão**: −15 s / +30 s, velocidade de 0,5× a 2,5× **sem alterar o tom da voz**,
@@ -50,8 +54,8 @@ Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
 | Programa | Top Charts | Início |
 |:---:|:---:|:---:|
 | <img src="data/screenshots/podcast.png" width="280" alt="Página do programa"> | <img src="data/screenshots/charts.png" width="280" alt="Top Charts"> | <img src="data/screenshots/listen-now.png" width="280" alt="Início"> |
-| **Tema claro** | **Sincronização** | **Celular / janela estreita** |
-| <img src="data/screenshots/explore-light.png" width="280" alt="Tema claro"> | <img src="data/screenshots/sync.png" width="280" alt="Sincronização"> | <img src="data/screenshots/narrow-podcast.png" width="120" alt="Layout estreito"> |
+| **Modo Bilíngue** | **Sincronização** | **Celular / janela estreita** |
+| <img src="data/screenshots/study.png" width="280" alt="Transcrição com tradução frase a frase"> | <img src="data/screenshots/sync.png" width="280" alt="Sincronização"> | <img src="data/screenshots/narrow-podcast.png" width="120" alt="Layout estreito"> |
 
 ## Instalação
 
@@ -61,7 +65,7 @@ Procure por **PodFlow** na Central de Aplicativos ou instale pelo terminal:
 
 ```bash
 sudo snap install podflow
-sudo snap connect podflow:password-manager-service   # opcional: senha da sincronização no chaveiro
+sudo snap connect podflow:password-manager-service   # opcional: acesso ao chaveiro do sistema
 ```
 
 > A publicação na Snap Store está descrita em
@@ -69,15 +73,14 @@ sudo snap connect podflow:password-manager-service   # opcional: senha da sincro
 
 ### Ubuntu 26.04 LTS (pacote `.deb`)
 
-O `.deb` usa o GTK, a Libadwaita e o GStreamer do próprio sistema, por isso é leve (≈ 80 KB) e se
-integra perfeitamente ao Ubuntu.
+O `.deb` usa o GTK, a Libadwaita e o GStreamer do próprio sistema.
 
-1. Baixe `podflow_0.5.0_all.deb` na página de
+1. Baixe o pacote `podflow_*_all.deb` na página de
    [**Releases**](https://github.com/EuVinicios/Linux-Podcast/releases/latest).
 2. Instale pelo terminal, na pasta do download:
 
    ```bash
-   sudo apt install ./podflow_0.5.0_all.deb
+   sudo apt install ./podflow_*_all.deb
    ```
 
 3. Abra **PodFlow** no menu de aplicativos.
@@ -87,10 +90,18 @@ Para remover: `sudo apt remove podflow`.
 
 ### Outras distribuições (Flatpak)
 
-Compile e instale o Flatpak a partir do código-fonte (requer `flatpak-builder`):
+Baixe o [Flatpak para x86-64](https://github.com/EuVinicios/Linux-Podcast/releases/download/v0.7.2/PodFlow-x86_64.flatpak) e abra o arquivo no GNOME Software com suporte a Flatpak. Para instalar no terminal, execute na pasta do download:
 
 ```bash
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user ./PodFlow-x86_64.flatpak
+```
+
+Para compilar a partir do código-fonte, instale `flatpak-builder` e o SDK do GNOME 50:
+
+```bash
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub org.gnome.Platform//50 org.gnome.Sdk//50
 git clone https://github.com/EuVinicios/Linux-Podcast.git && cd Linux-Podcast
 make flatpak
 flatpak run io.github.euvinicios.PodFlow
@@ -146,15 +157,16 @@ build-aux/                    # lançador, empacotamento .deb, manifesto Flatpak
 | `make store-assets` | gera as imagens da Snap Store em `data/store/` (envie em snapcraft.io/podflow/listing) |
 | `make deb` | gera `dist/podflow_<versão>_all.deb` |
 | `make flatpak` | compila e instala o Flatpak localmente (requer `flatpak-builder`) |
+| `make flatpak-bundle` | gera `dist/PodFlow-<arquitetura>.flatpak` com o SDK do GNOME 50 |
 | `make snap` | gera o snap (requer `snapcraft` e LXD) |
 | `make release` | valida, testa e gera o `.deb` e o snap em `dist/` |
 | `make publish` | o mesmo, e envia o snap à Snap Store e cria a release no GitHub |
 | `make website` | monta o site em `build/website/` |
 
-Dados do usuário ficam em `~/.local/share/podflow/` (banco SQLite e downloads) e
-`~/.cache/podflow/` (capas). Sem rastreamento: o app conversa apenas com as APIs públicas da Apple,
-com os servidores de cada podcast e, se você entrar com uma conta, com o servidor de sincronização
-que escolher. Veja a [política de privacidade](https://euvinicios.github.io/Linux-Podcast/privacidade.html).
+O banco de dados, os downloads e o cache ficam no computador. O aplicativo acessa as APIs
+públicas da Apple e os servidores dos podcasts. Se ativar a sincronização ou os recursos
+de IA, o PodFlow também se comunica com o servidor escolhido ou com o OpenRouter.
+Veja a [política de privacidade](https://euvinicios.github.io/Linux-Podcast/privacidade.html).
 
 ### Publicando uma versão
 
@@ -166,7 +178,9 @@ ficaram só manuais):
 2. `make publish` (ou `tools/release.sh --publish --channel candidate` para testar antes): roda
    os testes, gera o `.deb` e o snap, envia o snap à Snap Store e cria a release `v<versão>`
    no GitHub com o `.deb`, o snap e o `SHA256SUMS`.
-3. Para atualizar o PodFlow instalado do código-fonte na sua conta:
+3. Para distribuir o Flatpak, gere o pacote com `make flatpak-bundle`, anexe-o à release e
+   inclua seu SHA-256 no arquivo `SHA256SUMS`.
+4. Para atualizar o PodFlow instalado do código-fonte na sua conta:
    `make install PREFIX=~/.local`.
 
 O passo a passo da loja (conta, LXD, Snapcraft) está em
@@ -188,6 +202,8 @@ ative em **Settings → Pages → Source: GitHub Actions**. Para ver localmente:
 | Rankings por gênero | `itunes.apple.com/br/rss/toppodcasts/limit=50/genre={id}/json` |
 | Detalhes, episódios e busca | `itunes.apple.com/lookup` e `itunes.apple.com/search` |
 | Histórico completo e notas | o feed RSS de cada podcast |
+| Transcrições oficiais | arquivos indicados pelo feed RSS com `podcast:transcript` |
+| Transcrição ao vivo e modo estudo com IA (opcionais) | OpenRouter |
 
 Notas técnicas (verificadas em outubro de 2026):
 
@@ -213,17 +229,18 @@ seus respectivos produtores e são exibidos a partir dos feeds públicos.
 <details>
 <summary><b>English</b></summary>
 
-PodFlow is a native GNOME podcast player (Python, GTK 4, Libadwaita, GStreamer) inspired by the
-curation of Apple Podcasts in Brazil: top charts, an Explore page with featured shows and genre
-shelves, an Up Next queue, continue listening, offline downloads, a sleep timer, pitch-preserving
-speed control and MPRIS integration. The interface is in Brazilian Portuguese.
+PodFlow is a native GNOME podcast player with Brazilian charts, an Up Next queue, offline downloads,
+playback speed controls, and transcripts from compatible RSS feeds. You can also use your own
+OpenRouter API key for live transcription and phrase-by-phrase translations. The interface is in
+Brazilian Portuguese.
 
 Followed shows and episode progress can optionally be synced with gpodder.net, Nextcloud
 (GPodder Sync) or any gPodder-compatible server, so it plays along with AntennaPod and Kasts.
 
 Install it from the Ubuntu App Center (`sudo snap install podflow`) or, on Ubuntu 26.04+, with the
-`.deb` (`sudo apt install ./podflow_0.5.0_all.deb`) from the
-[Releases page](https://github.com/EuVinicios/Linux-Podcast/releases/latest).
+`.deb` (`sudo apt install ./podflow_*_all.deb`) from the
+[Releases page](https://github.com/EuVinicios/Linux-Podcast/releases/latest), which also has an x86-64
+Flatpak bundle.
 Website: <https://euvinicios.github.io/Linux-Podcast/>.
 Licensed under GPL-3.0-or-later. Not affiliated with Apple Inc.
 

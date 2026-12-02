@@ -26,7 +26,7 @@
   <main class="article">
     <div class="wrap narrow">
       <h1>Política de privacidade</h1>
-      <p>Última atualização: 2 de outubro de 2026.</p>
+      <p>Última atualização em <time datetime="2026-12-01">1º de dezembro de 2026</time>.</p>
 
       <p>
         O PodFlow é um aplicativo de código aberto que roda no seu computador. Ele não tem
@@ -35,18 +35,29 @@
 
       <h2>O que fica no seu computador</h2>
       <ul>
-        <li>Programas seguidos, progresso dos episódios, fila e histórico: <code>~/.local/share/podflow/podflow.db</code>.</li>
-        <li>Episódios baixados: <code>~/.local/share/podflow/downloads/</code>.</li>
-        <li>Capas e rankings em cache: <code>~/.cache/podflow/</code>.</li>
+        <li>Programas seguidos, progresso, fila, histórico, transcrições, traduções e caderno de estudos ficam no banco de dados local.</li>
+        <li>Episódios baixados ficam na pasta de dados. Capas e rankings ficam no cache.</li>
       </ul>
-      <p>Para apagar tudo, remova essas pastas (no Snap, elas ficam em <code>~/snap/podflow/</code>).</p>
+      <p>Os caminhos padrão são <code>~/.local/share/podflow</code> e <code>~/.cache/podflow</code>. No Snap, as pastas ficam em <code>~/snap/podflow/</code> e, no Flatpak, em <code>~/.var/app/io.github.euvinicios.PodFlow/</code>.</p>
 
       <h2>Com quem o app conversa</h2>
       <ul>
         <li><strong>APIs públicas da Apple</strong>, para rankings, busca e capas. As requisições não levam identificação sua.</li>
-        <li><strong>O servidor de cada podcast</strong>, para baixar o feed e os episódios que você ouve.</li>
+        <li><strong>Os servidores dos podcasts</strong>, para acessar feeds, episódios e transcrições indicadas nos feeds.</li>
         <li><strong>O servidor de sincronização que você escolher</strong> (gpodder.net, o seu Nextcloud ou outro), somente se você entrar com uma conta.</li>
       </ul>
+
+      <h2>Recursos opcionais do OpenRouter</h2>
+      <p>
+        Se você usar a transcrição ao vivo, o PodFlow envia blocos do áudio ao OpenRouter para gerar o texto.
+        Para tradução ou estudo de expressões, envia os trechos relevantes da transcrição.
+        O OpenRouter encaminha os dados ao provedor do modelo selecionado e pode cobrar pelo uso.
+        Consulte a <a href="https://openrouter.ai/privacy">política de privacidade do OpenRouter</a>.
+      </p>
+      <p>
+        A chave do OpenRouter é guardada no chaveiro do sistema quando disponível, ou num arquivo privado do seu usuário.
+        Para remover a chave do PodFlow, desconecte a conta em <em>Preferências → IA e Transcrição</em>.
+      </p>
 
       <h2>Sincronização</h2>
       <p>

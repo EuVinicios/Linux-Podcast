@@ -46,14 +46,14 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: PodFlow.flatpak
+          bundle: PodFlow-x86_64.flatpak
           manifest-path: build-aux/flatpak/io.github.euvinicios.PodFlow.json
           cache-key: flatpak-builder-${{ github.sha }}
           upload-artifact: false
       - uses: actions/upload-artifact@v7
         with:
           name: flatpak
-          path: PodFlow.flatpak
+          path: PodFlow-x86_64.flatpak
           if-no-files-found: error
 
   publish:
@@ -90,11 +90,11 @@ jobs:
           sudo apt install ./podflow_*_all.deb
           ```
 
-          **Outras distribuições (Flatpak):**
+          **Flatpak para x86-64:** abra o arquivo no GNOME Software com suporte a Flatpak ou instale no terminal.
 
           ```bash
           flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user ./PodFlow.flatpak
+          flatpak install --user ./PodFlow-x86_64.flatpak
           ```
 
           Confira a integridade dos arquivos com `sha256sum -c SHA256SUMS`.

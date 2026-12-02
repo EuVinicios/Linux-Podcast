@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PodFlow · Podcasts para o GNOME</title>
-  <meta name="description" content="App de podcasts nativo para Linux, com os rankings e as novidades do Brasil. Gratuito, de código aberto, sem anúncios e com sincronização opcional.">
+  <meta name="description" content="Ouça podcasts no Linux com rankings do Brasil, transcrições sincronizadas e modo estudo de idiomas. Gratuito, de código aberto e sem anúncios.">
   <meta name="theme-color" content="#9b3fe8">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="canonical" href="https://euvinicios.github.io/Linux-Podcast/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="PodFlow · Podcasts para o GNOME">
-  <meta property="og:description" content="Os rankings e as novidades dos podcasts do Brasil num app nativo para Linux.">
+  <meta property="og:description" content="Podcasts do Brasil, transcrições sincronizadas e modo estudo de idiomas num app nativo para Linux.">
   <meta property="og:image" content="https://euvinicios.github.io/Linux-Podcast/screenshots/explore.png">
   <meta property="og:locale" content="pt_BR">
   <link rel="stylesheet" href="assets/style.css">
@@ -27,8 +27,8 @@
       </a>
       <ul class="links">
         <li><a href="#recursos">Recursos</a></li>
+        <li><a href="#transcricao">Transcrição</a></li>
         <li><a href="#sincronizacao">Sincronização</a></li>
-        <li><a href="#perguntas">Perguntas</a></li>
         <li><a class="button small" href="#instalar">Instalar</a></li>
       </ul>
     </nav>
@@ -41,12 +41,12 @@
           <img class="hero-icon" src="assets/icon.svg" alt="Ícone do PodFlow" width="112" height="112">
           <h1>Os podcasts do Brasil, do jeito do GNOME.</h1>
           <p class="lead">
-            Top Charts, novidades e os seus podcasts favoritos num app nativo para Linux,
-            leve e bonito. Gratuito, de código aberto e sem anúncios.
+            Descubra os podcasts em alta no Brasil, acompanhe a transcrição enquanto ouve
+            e pratique outro idioma com traduções frase a frase.
           </p>
           <div class="actions">
             <a class="button" href="#instalar">Instalar o PodFlow</a>
-            <a class="button ghost" href="https://github.com/EuVinicios/Linux-Podcast">Ver o código</a>
+            <a class="button ghost" href="#transcricao">Conhecer o modo estudo</a>
           </div>
           <ul class="pills" aria-label="Destaques">
             <li>GTK 4 + Libadwaita</li>
@@ -79,7 +79,7 @@
           <article class="card">
             <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>
             <h3>Início</h3>
-            <p>Continue de onde parou, monte a fila A Seguir e veja os episódios novos de quem você segue.</p>
+            <p>Retome de onde parou, organize a fila A Seguir e acompanhe os indicadores de episódios novos na biblioteca.</p>
           </article>
           <article class="card">
             <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>
@@ -100,7 +100,26 @@
       </div>
     </section>
 
-    <section id="sincronizacao" class="section tinted">
+    <section id="transcricao" class="section tinted">
+      <div class="wrap split">
+        <div>
+          <h2>Ouça e leia frase por frase</h2>
+          <p>Abra a transcrição na tela Em Reprodução. Se o podcast oferecer uma transcrição no feed RSS, você pode consultá-la sem conta nem chave de IA.</p>
+          <ul class="checks">
+            <li>Com uma transcrição cronometrada, acompanhe o áudio, clique em uma frase para pular até ela ou repita o trecho em loop.</li>
+            <li>No modo Bilíngue da versão <strong>0.7.2</strong>, a tradução aparece logo abaixo de cada trecho, e as palavras com marcação de tempo são destacadas conforme o áudio avança.</li>
+            <li>Busque palavras na transcrição e guarde expressões, traduções e dicas de gramática no Caderno de estudos.</li>
+          </ul>
+          <p>Para gerar transcrições ao vivo, traduções e explicações de expressões, conecte sua chave do OpenRouter em <strong>Preferências → IA e Transcrição</strong>. Você pode escolher os modelos e os idiomas. O serviço pode cobrar pelo uso.</p>
+          <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.7.2">Veja as novidades da versão 0.7.2</a></p>
+        </div>
+        <picture class="shot">
+          <img src="screenshots/study.png" alt="Tela Em Reprodução com frases em inglês, tradução em português e destaque da palavra falada" width="1270" height="810" loading="lazy">
+        </picture>
+      </div>
+    </section>
+
+    <section id="sincronizacao" class="section">
       <div class="wrap split">
         <div>
           <h2>Seus podcasts em todos os lugares</h2>
@@ -123,7 +142,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section tinted">
       <div class="wrap">
         <h2>Feito para o seu desktop</h2>
         <div class="gallery">
@@ -140,41 +159,43 @@
             <figcaption>Início</figcaption>
           </figure>
           <figure>
-            <img src="screenshots/library.png" alt="Biblioteca com os podcasts seguidos" width="1270" height="810" loading="lazy">
-            <figcaption>Biblioteca</figcaption>
+            <img src="screenshots/ai-preferences.png" alt="Preferências de IA e Transcrição com as opções de conexão ao OpenRouter" width="1270" height="810" loading="lazy">
+            <figcaption>Preferências de IA e Transcrição</figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <section id="instalar" class="section tinted">
+    <section id="instalar" class="section">
       <div class="wrap">
-        <h2>Instale em um minuto</h2>
-        <p class="section-lead">Para Ubuntu 26.04 LTS ou mais recente e outras distribuições com GNOME 50.</p>
-        <div class="grid install">
+        <h2>Instale o PodFlow</h2>
+        <p class="section-lead">No Ubuntu, use a Central de Aplicativos. O pacote Flatpak oferece o runtime GNOME 50 também em outras distribuições.</p>
+        <div class="grid">
           <article class="card">
-            <h3>Central de Aplicativos <span class="tag">Snap</span></h3>
-            <p>Procure por <strong>PodFlow</strong> na Central de Aplicativos do Ubuntu ou use o terminal:</p>
+            <h3>Snap Store</h3>
+            <p>Procure por <strong>PodFlow</strong> na Central de Aplicativos do Ubuntu ou instale pelo terminal.</p>
             <pre><code>sudo snap install podflow</code></pre>
-            <p class="small">Para guardar a senha da sincronização no chaveiro:<br><code>sudo snap connect podflow:password-manager-service</code></p>
+            <p class="small">Para liberar o acesso ao chaveiro do sistema, conecte a interface <code>sudo snap connect podflow:password-manager-service</code>.</p>
+            <p><a href="https://snapcraft.io/podflow">Ver na Snap Store</a></p>
           </article>
           <article class="card">
-            <h3>Pacote .deb <span class="tag">Ubuntu</span></h3>
-            <p>Leve (≈ 80 KB) e integrado ao sistema. Baixe na página de versões e instale:</p>
+            <h3>Pacote .deb</h3>
+            <p>Para Ubuntu 26.04 LTS ou mais recente. Baixe o arquivo na página de versões e instale pelo terminal.</p>
             <pre><code>sudo apt install ./podflow_*_all.deb</code></pre>
-            <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/latest">Baixar a versão mais recente →</a></p>
+            <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/latest">Ver pacotes no GitHub</a></p>
           </article>
           <article class="card">
-            <h3>Flatpak <span class="tag">outras distros</span></h3>
-            <p>Baixe o <code>PodFlow.flatpak</code> na página de versões e instale:</p>
-            <pre><code>flatpak install --user ./PodFlow.flatpak</code></pre>
-            <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/latest">Baixar a versão mais recente →</a></p>
+            <h3>Flatpak</h3>
+            <p>Baixe o pacote para x86-64 e abra-o no GNOME Software com suporte a Flatpak, ou instale pelo terminal.</p>
+            <pre><code>flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user ./PodFlow-x86_64.flatpak</code></pre>
+            <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/download/v0.7.2/PodFlow-x86_64.flatpak">Baixar o Flatpak 0.7.2</a></p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="perguntas" class="section">
+    <section id="perguntas" class="section tinted">
       <div class="wrap narrow">
         <h2>Perguntas frequentes</h2>
         <details>
@@ -183,7 +204,7 @@
         </details>
         <details>
           <summary>Preciso criar uma conta?</summary>
-          <p>Não. A conta só é necessária para sincronizar com outros aparelhos. Sem ela, tudo fica salvo neste computador.</p>
+          <p>Você pode ouvir, organizar a biblioteca e ler transcrições de feeds sem conta. Para sincronizar com outros aparelhos, use uma conta compatível com gPodder. Os recursos de IA usam sua própria chave do OpenRouter.</p>
         </details>
         <details>
           <summary>Como sincronizo com o meu celular?</summary>
@@ -195,7 +216,7 @@
         </details>
         <details>
           <summary>Onde ficam os meus dados?</summary>
-          <p>No seu computador: em <code>~/.local/share/podflow</code> (biblioteca e downloads) e <code>~/.cache/podflow</code> (capas). Leia a <a href="privacidade.html">política de privacidade</a>.</p>
+          <p>A biblioteca, os downloads e o caderno de estudos ficam neste computador. Os caminhos variam conforme o tipo de instalação. Consulte a <a href="privacidade.html">política de privacidade</a>.</p>
         </details>
         <details>
           <summary>Encontrei um problema. Como ajudo?</summary>

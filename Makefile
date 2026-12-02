@@ -5,6 +5,7 @@
 #   make install        install system-wide (PREFIX=/usr/local, DESTDIR supported)
 #   make deb            build dist/podflow_<version>_all.deb
 #   make flatpak        build and install the Flatpak locally (needs flatpak-builder)
+#   make flatpak-bundle build dist/PodFlow-<architecture>.flatpak for distribution
 #   make snap           build the snap (needs snapcraft and LXD)
 #   make release        validate, test and build dist/ (.deb + snap) with tools/release.sh
 #   make publish        the same, then upload the snap to the store and create the GitHub release
@@ -23,7 +24,7 @@ VERSION     := $(shell sed -n 's/^VERSION = "\(.*\)"/\1/p' src/config.py)
 HEADLESS := $(shell command -v dbus-run-session >/dev/null 2>&1 && echo "dbus-run-session --") \
             $(shell command -v xvfb-run >/dev/null 2>&1 && echo "xvfb-run -a -s '-screen 0 1600x1000x24'")
 
-.PHONY: all run test test-live smoke screenshots store-assets validate install uninstall deb flatpak snap \
+.PHONY: all run test test-live smoke screenshots store-assets validate install uninstall deb flatpak flatpak-bundle snap \
 	release publish website clean version
 
 all:
@@ -85,6 +86,12 @@ deb:
 
 flatpak:
 	flatpak-builder --user --install --force-clean build/flatpak build-aux/flatpak/$(APP_ID).json
+
+flatpak-bundle:
+	mkdir -p dist
+	flatpak-builder --user --force-clean --repo=build/flatpak-repo build/flatpak build-aux/flatpak/$(APP_ID).json
+	flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+		build/flatpak-repo "dist/PodFlow-$$(flatpak --default-arch).flatpak" $(APP_ID)
 
 snap:
 	snapcraft pack --output dist/

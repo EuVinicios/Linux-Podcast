@@ -174,12 +174,6 @@ h3 { font-size: 1.15rem; margin: 0 0 6px; }
 .gallery figure { margin: 0; }
 .gallery figcaption { text-align: center; color: var(--muted); font-weight: 600; margin-top: 12px; }
 
-.install .card h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tag {
-  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--brand-strong); background: var(--brand-soft); padding: 2px 8px; border-radius: 999px;
-}
-
 pre {
   margin: 14px 0 0; padding: 12px 14px; border-radius: 10px;
   white-space: pre-wrap; overflow-wrap: anywhere;

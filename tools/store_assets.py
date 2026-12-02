@@ -64,9 +64,9 @@ SLIDES = (
     Slide("4-sync", "Your podcasts on every device",
           "Optional sync with gpodder.net, Nextcloud or your own server.",
           (Window("sync.png", 245, 232),)),
-    Slide("5-adaptive", "Light or dark, wide or narrow",
-          "Follows your system style and adapts to any window size.",
-          (Window("podcast-light.png", 170, 250, 0.9), Window("narrow-podcast.png", 1222, 290, 0.9, width=390))),
+    Slide("5-study", "Follow along, phrase by phrase",
+          "Read bilingual transcripts, repeat a phrase and build a study notebook.",
+          (Window("study.png", 245, 232),)),
 )
 
 
