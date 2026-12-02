@@ -56,6 +56,8 @@ import src  # noqa: E402,F401  (sets GI versions, cleans the environment)
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from src.main import PodFlowApplication  # noqa: E402
+from src.models import Episode, Podcast, TranscriptSegment, TranscriptWord, make_episode_id  # noqa: E402
+from src.utils.text import split_translation_phrases  # noqa: E402
 
 ERRORS: list[str] = []
 _original_hook = sys.excepthook
@@ -140,6 +142,45 @@ class Director:
                 self.app.db.save_progress(other.id, 600 + 420 * index, other.duration)
                 self.app.db.mark_started(other.id)
 
+    def open_study_demo(self) -> None:
+        """Show the study panel with sample text and locally cached translations."""
+        podcast = Podcast("demo:study", "Inglês em Contexto", accent_color="#6a40b0")
+        episode = Episode(make_episode_id(podcast.id, guid="demo-study-1"), podcast.id,
+                          "Inglês em pequenas doses", duration=480)
+        self.app.db.upsert_podcast(podcast)
+        self.app.db.upsert_episodes(podcast.id, [episode])
+
+        script = [
+            ("Welcome to our listening practice. Today we’ll take it step by step.",
+             ["Boas-vindas à nossa prática de escuta.", "Hoje vamos avançar passo a passo."]),
+            ("Listen for the main idea first. You can come back to the details later.",
+             ["Escute primeiro para captar a ideia principal.", "Você pode voltar aos detalhes depois."]),
+            ("Pick one phrase you want to remember. Then say it out loud.",
+             ["Escolha uma frase que você quer lembrar.", "Depois, diga a frase em voz alta."]),
+            ("Try saying it again at your own pace. Notice which words stand out.",
+             ["Tente repetir no seu ritmo.", "Perceba quais palavras se destacam."]),
+        ]
+        segments = []
+        translations = []
+        for index, (text, parts) in enumerate(script):
+            start = index * 8.0
+            tokens = text.split()
+            interval = 7.0 / len(tokens)
+            words = [TranscriptWord(token, start + i * interval, start + (i + 1) * interval)
+                     for i, token in enumerate(tokens)]
+            segment = TranscriptSegment(start, start + 7.0, text, words=words, source="demo")
+            assert len(split_translation_phrases(text)) == len(parts)
+            segments.append(segment)
+            translations.append((segment, parts))
+        self.app.db.save_transcript_segments(episode.id, segments, replace=True)
+        self.app.db.save_bilingual_translations(episode.id, translations)
+        episode = self.app.db.get_episode(episode.id)
+        episode.position = 9
+        self.app.playback.cue(episode)
+        self.win.open_now_playing()
+        self.win.now_playing.transcript_button.set_active(True)
+        self.win.now_playing.transcript_panel.bilingual_btn.set_active(True)
+
 
 def start(app: PodFlowApplication) -> None:
     if ARGS.dark:
@@ -178,6 +219,13 @@ def start(app: PodFlowApplication) -> None:
                   0.4)
             d.add(f"voltar {provider}", lambda: d.win.get_visible_dialog().pop_subpage(), 0.3)
     d.add("fecha conta", lambda: d.win.get_visible_dialog().close(), 0.4)
+    if not ARGS.smoke:
+        d.add("transcrição bilíngue de exemplo", d.open_study_demo, 0.8)
+        d.add("captura modo estudo", lambda: d.shot("study"), 0.3)
+        d.add("fechar execução", lambda: d.win.close_now_playing(), 0.3)
+        d.add("preferências ia", lambda: d.app.activate_action("ai-preferences", None), 0.5)
+        d.add("captura preferências ia", lambda: d.shot("ai-preferences"), 0.3)
+        d.add("fecha preferências ia", lambda: d.win.get_visible_dialog().close(), 0.3)
     if ARGS.smoke:
         d.add("tela de execução", lambda: d.win.open_now_playing(), 0.4)
         d.add("transcrição na execução", lambda: d.win.now_playing.transcript_button.set_active(True), 0.4)
