@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PodFlow · Podcasts para o GNOME</title>
-  <meta name="description" content="Ouça podcasts no Linux, explore os rankings do Brasil e estude idiomas com transcrições sincronizadas e flashcards. Gratuito, de código aberto e sem anúncios.">
+  <meta name="description" content="Ouça podcasts no Linux, explore os rankings do Brasil e estude inglês com transcrições sincronizadas e flashcards. Gratuito, de código aberto e sem anúncios.">
   <meta name="theme-color" content="#9b3fe8">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -42,11 +42,11 @@
           <h1>Os podcasts do Brasil, do jeito do GNOME.</h1>
           <p class="lead">
             Descubra os podcasts em alta no Brasil, acompanhe a transcrição enquanto ouve
-            e pratique outro idioma com traduções frase a frase.
+            e pratique inglês com as frases dos episódios.
           </p>
           <div class="actions">
             <a class="button" href="#instalar">Instalar o PodFlow</a>
-            <a class="button ghost" href="#transcricao">Conhecer o modo estudo</a>
+            <a class="button ghost" href="#guia-ingles">Estudar inglês</a>
           </div>
           <ul class="pills" aria-label="Destaques">
             <li>Português, English, Español</li>
@@ -61,24 +61,23 @@
       </div>
     </section>
 
-    <section id="guia-flashcards" class="section tinted">
+    <section id="guia-ingles" class="section tinted">
       <div class="wrap split">
         <div>
-          <h2>Revise o que ouviu com flashcards</h2>
-          <p>No <a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.9.0">PodFlow 0.9.0</a>, suas notas antigas e novas viram cartões no próprio computador. Cada cartão traz o trecho do episódio e aproveita as explicações disponíveis.</p>
-          <ol>
-            <li>No menu principal ou no <strong>Caderno de estudos</strong> da transcrição, escolha <strong>Treinar com flashcards</strong>. A revisão diária reúne <a href="#guia-ia">notas salvas</a> de todos os episódios e funciona sem IA.</li>
-            <li>Escolha de 1 a 30 cartões novos por dia (5 por padrão) e clique em <strong>Começar treino</strong>. As revisões vêm primeiro e não contam para o limite.</li>
-            <li>Tente lembrar o significado e clique em <strong>Mostrar resposta</strong>. Escolha <strong>De novo</strong>, <strong>Difícil</strong>, <strong>Bom</strong> ou <strong>Fácil</strong>. Com a repetição espaçada, os cartões mais difíceis voltam mais cedo.</li>
-          </ol>
+          <h2>Estude inglês com seus podcasts</h2>
+          <p>No <a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.10.0">PodFlow 0.10.0</a>, abra <strong>Estudos → Inglês</strong> na barra lateral. Veja o painel do dia e o histórico dos últimos 7 dias ou clique em <strong>Começar treino</strong> para ir direto à <a href="#guia-flashcards">revisão espaçada</a>.</p>
+          <ul class="checks">
+            <li><strong>Caderno</strong>: filtre por podcast e abra uma <a href="#guia-ia">anotação salva</a>. Para tocar o episódio no instante da frase, clique em <strong>Ouvir a partir daqui</strong>.</li>
+            <li><strong>Flashcards</strong>: busque uma expressão ou o texto do verso e filtre por podcast e estado do cartão. A <strong>Prática livre</strong> embaralha os cartões filtrados sem alterar a agenda. Você também pode praticar uma única anotação ou um cartão específico.</li>
+            <li><strong>Rotina</strong>: defina o limite de cartões novos por dia e, se quiser, peça ajuda à IA para criar cartões ou sugerir uma rotina.</li>
+          </ul>
           <details>
-            <summary>Como usar a IA opcional no treino?</summary>
-            <p><strong>Criar com IA</strong> envia ao OpenRouter apenas os trechos de até 5 notas por vez, antes da primeira revisão. Os cartões gerados substituem os dessas notas e mostram palavras ou expressões com seu significado no contexto.</p>
-            <p><strong>Sugerir rotina</strong> envia apenas as contagens do treino, sem o texto das notas. Você decide se quer aplicar o limite sugerido.</p>
-            <p>As duas opções usam <a href="#guia-ia">sua própria chave do OpenRouter</a> e podem gerar custos.</p>
+            <summary>Como exportar os cartões para o Anki?</summary>
+            <p>Em <strong>Flashcards</strong>, aplique os filtros desejados, clique em <strong>Exportar para o Anki</strong> e salve o arquivo TSV. Ao importá-lo no Anki Desktop, confira se o separador é a tabulação, o HTML está ativado e as duas colunas correspondem à frente e ao verso.</p>
+            <p>O arquivo local inclui respostas, dicas disponíveis e o trecho original, mas não o histórico de revisões. O PodFlow não sincroniza com o Anki. <a href="privacidade.html#anki">Veja como proteger o arquivo</a>.</p>
           </details>
         </div>
-        <img class="shot" src="screenshots/flashcards-light.png" alt="Revisão de uma expressão no contexto do episódio com flashcards" width="1270" height="810" loading="lazy">
+        <img class="shot" src="screenshots/english-light.png" alt="Área Inglês do PodFlow com painel do dia e histórico dos últimos 7 dias" width="1270" height="810" loading="lazy">
       </div>
     </section>
 
@@ -129,7 +128,7 @@
           <ul class="checks">
             <li>Com uma transcrição cronometrada, acompanhe o áudio, clique em uma frase para pular até ela ou repita o trecho em loop.</li>
             <li>No modo <strong>Bilíngue</strong>, a tradução aparece logo abaixo de cada trecho, e as palavras com marcação de tempo são destacadas conforme o áudio avança.</li>
-            <li>Busque palavras na transcrição e guarde expressões, traduções e dicas de gramática no Caderno de estudos para <a href="#guia-flashcards">treinar com flashcards</a>.</li>
+            <li>Busque palavras na transcrição e guarde expressões, traduções e dicas de gramática no Caderno de estudos para revisar na <a href="#guia-ingles">área Inglês</a>.</li>
           </ul>
           <p><a href="#guia-ia">Como configurar a IA e usar o modo estudo</a></p>
         </div>
@@ -166,6 +165,7 @@
       <div class="wrap">
         <h2>Como usar o PodFlow</h2>
         <p><a href="guide.html" lang="en" hreflang="en">Guide in English</a> · <a href="guia-es.html" lang="es" hreflang="es">Guía en español</a></p>
+        <p>Novidade da versão 0.10.0: <a href="#guia-ingles">estude inglês com seus podcasts e exporte cartões para o Anki</a>.</p>
         <div class="grid">
           <article id="guia-ia" class="card">
             <h3>Transcrição e estudo com IA</h3>
@@ -198,7 +198,28 @@
       </div>
     </section>
 
-    <section id="idiomas" class="section">
+    <section id="guia-flashcards" class="section">
+      <div class="wrap split">
+        <div>
+          <h2>Revise o que ouviu com flashcards</h2>
+          <p>O PodFlow transforma suas notas antigas e novas de todos os episódios em cartões no próprio computador. Cada cartão traz o trecho original e as explicações disponíveis. A revisão funciona sem IA.</p>
+          <ol>
+            <li>Em <a href="#guia-ingles">Estudos → Inglês</a>, abra <strong>Rotina</strong> para escolher de 1 a 30 cartões novos por dia (5 por padrão). As revisões vêm primeiro e não contam para o limite.</li>
+            <li>Clique em <strong>Começar treino</strong>. Você também pode escolher <strong>Treinar com flashcards</strong> no menu principal ou no <strong>Caderno de estudos</strong> da transcrição.</li>
+            <li>Tente lembrar o significado e clique em <strong>Mostrar resposta</strong>. Escolha <strong>De novo</strong>, <strong>Difícil</strong>, <strong>Bom</strong> ou <strong>Fácil</strong>. Com a repetição espaçada, os cartões mais difíceis voltam mais cedo.</li>
+          </ol>
+          <details>
+            <summary>Como usar a IA opcional na aba Rotina?</summary>
+            <p><strong>Criar com IA</strong> envia ao OpenRouter apenas os trechos de até 5 notas por vez, antes da primeira revisão. Os cartões gerados substituem os dessas notas e mostram palavras ou expressões com seu significado no contexto.</p>
+            <p><strong>Sugerir rotina</strong> envia apenas as contagens do treino, sem o texto das notas. Você decide se quer aplicar o limite sugerido.</p>
+            <p>As duas opções usam <a href="#guia-ia">sua própria chave do OpenRouter</a> e podem gerar custos.</p>
+          </details>
+        </div>
+        <img class="shot" src="screenshots/flashcards-light.png" alt="Revisão de uma expressão no contexto do episódio com flashcards" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+
+    <section id="idiomas" class="section tinted">
       <div class="wrap">
         <h2>Feito para o seu desktop</h2>
         <p class="section-lead">A interface está disponível em português do Brasil, inglês e espanhol. O PodFlow segue o idioma do sistema quando ele é compatível e usa português do Brasil nos demais casos. Para escolher, abra <strong>Preferências → Geral → Idioma da interface</strong> e reabra o app.</p>

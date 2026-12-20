@@ -121,14 +121,19 @@ class PlaybackManager(GObject.Object):
 
     # -- commands ------------------------------------------------------------------
 
-    def play_episode(self, episode: Episode, from_start: bool = False, autoplay: bool = True) -> None:
+    def play_episode(self, episode: Episode, from_start: bool = False, autoplay: bool = True,
+                     *, start_at: float | None = None) -> None:
         if self.current and self.current.id == episode.id and not from_start:
+            if start_at is not None:
+                self.seek(max(0.0, start_at))
             if autoplay:
                 self.play()
             return
         self._save_progress(final=True)
         fresh = self.db.get_episode(episode.id) or episode
         start = 0.0 if (from_start or fresh.played) else float(fresh.position)
+        if start_at is not None:
+            start = max(0.0, start_at)
         self.current = fresh
         self._needs_load = False
         self.db.queue_remove(fresh.id)

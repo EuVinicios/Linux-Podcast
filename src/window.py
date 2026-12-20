@@ -213,13 +213,17 @@ class PodFlowWindow(Adw.ApplicationWindow):
         add("toggle-sidebar", lambda *_: self.toggle_sidebar())
         self.add_action(Gio.PropertyAction.new("toggle-queue", self.queue_split, "show-sidebar"))
 
-    def _show_flashcards(self) -> None:
+    @property
+    def flashcards(self):
         from .ui.flashcards import FlashcardsDialog
 
+        if self._flashcards is None:
+            self._flashcards = FlashcardsDialog(self.app)
+        return self._flashcards
+
+    def _show_flashcards(self) -> None:
         if self.get_visible_dialog() is None:
-            if self._flashcards is None:
-                self._flashcards = FlashcardsDialog(self.app)
-            self._flashcards.present(self)
+            self.flashcards.present(self)
 
     def toggle_sidebar(self) -> None:
         if self.split.get_collapsed():
@@ -295,11 +299,17 @@ class PodFlowWindow(Adw.ApplicationWindow):
                 "downloads": lambda: DownloadsView(self.app),
                 "latest": lambda: LatestEpisodesView(self.app),
                 "history": lambda: HistoryView(self.app),
+                "english": self._english_view,
             }
             page = factories[name]()
             page.set_compact(self._compact)
             self._pages[name] = page
         return page
+
+    def _english_view(self):
+        from .ui.views.english_view import EnglishView
+
+        return EnglishView(self.flashcards)
 
     def show_section(self, name: str) -> None:
         self.close_now_playing()

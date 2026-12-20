@@ -25,6 +25,9 @@ SECTIONS: list[tuple[str, list[tuple[str, str, str]]]] = [
         ("latest", N_("Últimos Episódios"), "view-list-symbolic"),
         ("history", N_("Reproduções Recentes"), "document-open-recent-symbolic"),
     ]),
+    (N_("Estudos"), [
+        ("english", N_("Inglês"), "accessories-dictionary-symbolic"),
+    ]),
 ]
 
 SECTION_NAMES = [name for _title, items in SECTIONS for name, _label, _icon in items]

@@ -88,6 +88,16 @@ class PlaybackManagerTests(unittest.TestCase):
         self.manager.shutdown()
         self.db.close()
 
+    def test_study_timestamp_overrides_resume_only_when_requested(self):
+        first, second = self.episodes
+        self.manager.cue(first)
+        self.manager.play_episode(first, start_at=0.6, autoplay=False)
+        self.assertAlmostEqual(self.manager.position, 0.6)
+        self.db.save_progress(second.id, 0.1, 2)
+        self.manager.play_episode(second, start_at=0.8, autoplay=False)
+        self.assertTrue(run_until(lambda: self.manager.position >= 0.75, 3))
+        self.assertEqual(self.manager.current.id, second.id)
+
     def test_queue_advances_and_marks_played(self):
         first, second = self.episodes
         self.manager.play_episode(first)

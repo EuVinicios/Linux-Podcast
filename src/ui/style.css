@@ -1020,3 +1020,24 @@ scale.now-playing-volume:focus-visible > trough > slider {
 .review-grade.grade-3 { color: var(--accent-color); }
 .review-grade.grade-4 { color: var(--success-color); }
 .review-grade:not(:hover):not(:active) { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+
+/* Global notebook: compact enough to leave the player visible. */
+.english-daily, .english-week {
+  padding: 20px 24px;
+  border-radius: 20px;
+}
+.english-daily {
+  background-image: linear-gradient(125deg, color-mix(in srgb, var(--accent-bg-color) 15%, transparent),
+                                            color-mix(in srgb, var(--accent-bg-color) 3%, transparent));
+}
+.english-bar {
+  border-radius: 8px;
+  background-image: linear-gradient(to bottom, var(--accent-bg-color), color-mix(in srgb, var(--accent-bg-color) 60%, transparent));
+}
+.english-bar.empty {
+  background-image: none;
+  background-color: color-mix(in srgb, var(--window-fg-color) 14%, transparent);
+}
+.english-detail { padding: 14px 18px; line-height: 1.4; }
+window.compact .english-daily, window.compact .english-week { padding: 14px 16px; }
+window.compact .english-detail { padding: 10px 6px; }

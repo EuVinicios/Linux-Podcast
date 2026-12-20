@@ -37,8 +37,9 @@ Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
   busque palavras e repita frases. Com sua própria chave do OpenRouter, você também pode
   gerar transcrições ao vivo, ver traduções frase a frase e salvar expressões no caderno
   de estudos. O OpenRouter pode cobrar pelo uso.
-- **Flashcards**: revise expressões de todos os episódios com o trecho em que você as ouviu.
-  A repetição espaçada funciona no computador, sem precisar de IA para revisar.
+- **Estudos → Inglês**: encontre expressões de todos os episódios e revise com flashcards
+  no contexto em que as ouviu. Escolha entre repetição espaçada e prática livre, sem precisar
+  de IA para revisar, ou exporte os cartões para o Anki Desktop.
 - **Página do programa**: cabeçalho imersivo, botão que continua o episódio em andamento,
   descrição com “Ver mais”, filtros Todos / Não ouvidos / Baixados e ordem dos episódios.
 - **Player sempre à mão**: −15 s / +30 s, velocidade de 0,5× a 2,5× **sem alterar o tom da voz**,
@@ -66,24 +67,44 @@ idioma do sistema quando há uma tradução disponível e usa português do Bras
 casos. Para escolher, abra **Preferências → Geral → Idioma da interface** e reabra o app.
 
 O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/Linux-Podcast/#guia-ia),
+[estudar inglês com podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-ingles),
 [treinar com flashcards](https://euvinicios.github.io/Linux-Podcast/#guia-flashcards),
 [sincronizar seus podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-sync) e
 [adicionar um podcast pelo feed RSS](https://euvinicios.github.io/Linux-Podcast/#guia-rss).
 
-### Treinar com flashcards · 0.9.0
+### Estudar inglês com podcasts · 0.10.0
 
 Na transcrição, abra o dicionário de uma frase e escolha **Salvar no caderno**. O PodFlow cria
 cartões localmente a partir das notas antigas e novas, com as traduções e explicações disponíveis.
 
-1. No menu principal ou no **Caderno de estudos** da transcrição, escolha **Treinar com flashcards**.
-2. Ajuste o limite de cartões novos por dia (**1 a 30**, com **5** por padrão) e clique em
-   **Começar treino**. As revisões vêm primeiro e não contam para o limite.
-3. Tente lembrar o significado e clique em **Mostrar resposta**. Escolha **De novo**, **Difícil**,
-   **Bom** ou **Fácil** para ajustar o intervalo até a próxima revisão daquele cartão.
+Abra **Estudos → Inglês** na barra lateral para ver o painel do dia e o histórico dos últimos
+7 dias. As três abas reúnem suas notas, os cartões e os ajustes de treino:
+
+- **Caderno**: encontre as expressões salvas em todos os episódios ou filtre por podcast.
+  Abra uma anotação e clique em **Ouvir a partir daqui** para tocar o episódio no instante da frase.
+- **Flashcards**: busque uma expressão ou o texto do verso e filtre por podcast e estado.
+  **Prática livre** embaralha os cartões filtrados sem mudar a agenda de revisão.
+  Também dá para praticar uma única anotação ou um cartão específico.
+- **Rotina**: escolha quantos cartões novos estudar por dia (**1 a 30**, com **5** por padrão).
+  As revisões vêm primeiro e não contam para o limite.
+
+<img src="data/screenshots/english-light.png" width="640" alt="Área Inglês com painel do dia e histórico dos últimos 7 dias">
+
+Em **Flashcards**, clique em **Exportar para o Anki** e importe o arquivo TSV no **Anki Desktop**.
+Confira se o separador é a tabulação, o HTML está ativado e as colunas correspondem à frente e ao
+verso. O arquivo local contém os cartões filtrados com respostas, dicas disponíveis e contexto,
+sem o histórico de revisões. Não há sincronização com o Anki.
+
+#### Revisão espaçada
+
+Em **Inglês**, clique em **Começar treino** para ir direto à revisão do dia. Você também pode
+escolher **Treinar com flashcards** no menu principal ou no **Caderno de estudos** da transcrição.
+Tente lembrar o significado e clique em **Mostrar resposta**. Escolha **De novo**, **Difícil**,
+**Bom** ou **Fácil** para ajustar o intervalo até a próxima revisão daquele cartão.
 
 <img src="data/screenshots/flashcards-light.png" width="640" alt="Revisão de uma expressão no contexto do episódio">
 
-Duas opções usam sua própria chave do OpenRouter e podem gerar custos:
+Na aba **Rotina**, duas opções usam sua própria chave do OpenRouter e podem gerar custos:
 
 - **Criar com IA** envia apenas os trechos de até 5 notas por vez, antes da primeira revisão,
   para identificar palavras ou expressões e explicar o que significam naquele contexto.
@@ -265,9 +286,11 @@ seus respectivos produtores e são exibidos a partir dos feeds públicos.
 <summary><b>English</b></summary>
 
 PodFlow is a native GNOME podcast player with Brazilian charts, an Up Next queue, offline downloads,
-playback speed controls, and transcripts from compatible RSS feeds. Review your study notes with
-[flashcards](https://euvinicios.github.io/Linux-Podcast/guide.html#flashcards) and local spaced
-repetition. Optional live transcription, translations, AI-generated cards, and routine suggestions
+playback speed controls, and transcripts from compatible RSS feeds. Open
+[Study → English](https://euvinicios.github.io/Linux-Podcast/guide.html#english) to search notes,
+review [flashcards](https://euvinicios.github.io/Linux-Podcast/guide.html#flashcards) with local
+spaced repetition, practice without changing your schedule, or export cards to Anki Desktop.
+Optional live transcription, translations, AI-generated cards, and routine suggestions
 use your own OpenRouter API key and may incur charges. The interface is available in Brazilian
 Portuguese, English, and Spanish.
 

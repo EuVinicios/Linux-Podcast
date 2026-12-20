@@ -36,10 +36,19 @@
       <h2>O que fica no seu computador</h2>
       <ul>
         <li>Programas seguidos, progresso, fila, histórico, transcrições, traduções e caderno de estudos ficam no banco de dados local.</li>
-        <li>O PodFlow cria flashcards a partir das notas salvas e agenda as revisões no próprio computador. Os cartões e o progresso do treino não entram na sincronização com o gPodder.</li>
+        <li>O PodFlow cria flashcards a partir das notas salvas e agenda as revisões no próprio computador. O painel de <a href="./#guia-ingles">Estudos → Inglês</a> usa os registros locais para mostrar o histórico dos últimos 7 dias. Os cartões e o progresso do treino não entram na sincronização com o gPodder.</li>
         <li>Episódios baixados ficam na pasta de dados. Capas e rankings ficam no cache.</li>
       </ul>
       <p>Os caminhos padrão são <code>~/.local/share/podflow</code> e <code>~/.cache/podflow</code>. No Snap, as pastas ficam em <code>~/snap/podflow/</code> e, no Flatpak, em <code>~/.var/app/io.github.euvinicios.PodFlow/</code>.</p>
+
+      <h2 id="anki">Exportação para o Anki</h2>
+      <p>
+        Ao escolher <strong>Exportar para o Anki</strong>, você salva uma cópia dos cartões filtrados
+        em um arquivo TSV local. O arquivo inclui as respostas, as dicas disponíveis e o trecho
+        original, sem o histórico de revisões. Qualquer pessoa com acesso ao arquivo pode ler esses dados.
+        Guarde-o em uma pasta privada ou apague-o depois de importar no Anki Desktop.
+      </p>
+      <p>O PodFlow não envia o arquivo ao Anki nem sincroniza os cartões. A importação é manual.</p>
 
       <h2>Com quem o app conversa</h2>
       <ul>

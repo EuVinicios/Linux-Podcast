@@ -16,7 +16,9 @@ import argparse
 import os
 import sys
 import tempfile
+import time
 import traceback
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +34,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--light", action="store_true", help="force the light style")
     parser.add_argument("--narrow", action="store_true", help="also capture a phone-sized layout")
     parser.add_argument("--flashcards", action="store_true", help="only capture the review dialog")
+    parser.add_argument("--english", action="store_true", help="show the global notebook with synthetic data")
     parser.add_argument("--smoke", action="store_true",
                         help="offline smoke test: visit every screen, write nothing")
     parser.add_argument("--wait", type=float, default=5.0, help="seconds to wait per screen")
@@ -39,7 +42,7 @@ def parse_args() -> argparse.Namespace:
 
 
 ARGS = parse_args()
-if ARGS.smoke:
+if ARGS.smoke or ARGS.english:
     _tmp = tempfile.mkdtemp(prefix="podflow-smoke-")
     os.environ["XDG_DATA_HOME"] = os.path.join(_tmp, "data")
     os.environ["XDG_CACHE_HOME"] = os.path.join(_tmp, "cache")
@@ -201,6 +204,45 @@ class Director:
         self.win.now_playing.transcript_panel.notebook_toggle.set_active(ARGS.smoke)
         self.win.activate_action("win.flashcards", None)
 
+    def open_english(self) -> None:
+        db = self.app.db
+        self.win.banner.set_revealed(False)
+        now = int(time.time())
+        samples = [
+            ("Everyday English", "Making plans", "We’ll figure it out as we go.", "figure it out",
+             "Vamos descobrir como fazer no caminho.", "Lo resolveremos sobre la marcha."),
+            ("The Daily Walk", "Better habits", "Take it one step at a time.", "one step at a time",
+             "Vá um passo de cada vez.", "Ve paso a paso."),
+            ("Coffee Break Stories", "Old friends", "I ran into an old friend on the way home.", "ran into",
+             "Encontrei um velho amigo por acaso no caminho de casa.", "Me encontré con un viejo amigo de camino a casa."),
+            ("Everyday English", "Small talk", "Let’s catch up over coffee.", "catch up",
+             "Vamos colocar o papo em dia tomando um café.", "Pongámonos al día con un café."),
+            ("The Daily Walk", "Travel", "We set off just before sunrise.", "set off",
+             "Partimos pouco antes do nascer do sol.", "Salimos justo antes del amanecer."),
+        ]
+        meanings = ("resolver", "um passo de cada vez", "encontrei por acaso", "colocar o papo em dia", "partir")
+        if current_language() == "es":
+            meanings = ("resolver", "paso a paso", "me encontré por casualidad", "ponerse al día", "salir")
+        for i, (show, title, phrase, term, pt, es) in enumerate(samples):
+            pod = Podcast("demo:" + show, show)
+            episode = Episode(make_episode_id(pod.id, guid=title), pod.id, title, duration=960)
+            db.upsert_podcast(pod)
+            db.upsert_episodes(pod.id, [episode])
+            translation = es if current_language() == "es" else pt
+            note = StudyNote(f"sample:{i}", episode.id, phrase, 75 + 21*i, 79 + 21*i,
+                             translation, f"• {term} — {meanings[i]}", saved=True, created_at=now-i)
+            db.save_study_note(note)
+            if not i:
+                self.app.playback.cue(db.get_episode(episode.id))
+        # Seed a week of activity for the screenshot in the isolated demo DB.
+        cid = db._one("SELECT id FROM review_cards WHERE note_id='sample:4'")[0]
+        for i, count in enumerate((4, 7, 0, 5, 9, 6, 3)):
+            stamp = int((datetime.now() - timedelta(days=6-i)).timestamp())
+            for _i in range(count):
+                db._exec("INSERT INTO review_log VALUES(?,?,3,0)", (cid, stamp))
+        db._exec("UPDATE review_cards SET due=?,reps=1 WHERE note_id IN ('sample:3','sample:4')", (now-1,))
+        self.section("english")
+
 
 def start(app: PodFlowApplication) -> None:
     if ARGS.dark:
@@ -210,6 +252,15 @@ def start(app: PodFlowApplication) -> None:
     app.window.set_default_size(ARGS.width, ARGS.height)
     d = Director(app)
     wait = ARGS.wait
+    if ARGS.english:
+        d.add("inglês", d.open_english, 0.8)
+        d.add("captura caderno", lambda: d.shot("english"), 0.2)
+        d.add("cartões", lambda: d.win._page("english").tabs.set_active_name("cards"), 0.4)
+        d.add("captura cartões", lambda: d.shot("cards"), 0.2)
+        d.add("rotina", lambda: d.win._page("english").tabs.set_active_name("routine"), 0.4)
+        d.add("captura rotina", lambda: d.shot("plan"), 0.2)
+        d.run()
+        return
     if ARGS.flashcards or ARGS.smoke:
         d.add("transcrição de exemplo", d.open_study_demo, 0.5)
         d.add("treino do caderno", d.open_flashcards, 0.5)
@@ -220,6 +271,13 @@ def start(app: PodFlowApplication) -> None:
         d.add("avaliar cartão", lambda: d.win.get_visible_dialog()._rate(3), 0.2)
         d.add("fechar treino", lambda: d.win.get_visible_dialog().close(), 0.4)
         d.add("voltar ao player", lambda: d.win.close_now_playing(), 0.3)
+        if ARGS.smoke:
+            d.add("área de inglês", lambda: d.section("english"), 0.4)
+            d.add("biblioteca de cartões", lambda: d.win._page("english").tabs.set_active_name("cards"), 0.3)
+            d.add("prática livre", lambda: d.win._page("english").practice.emit("clicked"), 0.4)
+            d.add("revelar na prática", lambda: d.win.get_visible_dialog()._reveal(), 0.3)
+            d.add("fechar prática", lambda: d.win.get_visible_dialog().close(), 0.4)
+            d.add("rotina de estudo", lambda: d.win._page("english").tabs.set_active_name("routine"), 0.3)
         if ARGS.flashcards:
             d.run()
             return

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guía de uso de PodFlow</title>
-  <meta name="description" content="Configura la transcripción, practica con tarjetas de tus podcasts, sincroniza programas, añade feeds RSS y elige el idioma de PodFlow.">
+  <meta name="description" content="Configura la transcripción, estudia inglés con tus podcasts, exporta tarjetas a Anki, sincroniza programas, añade feeds RSS y elige el idioma de PodFlow.">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="alternate" hreflang="pt-BR" href="./#guia">
@@ -28,7 +28,8 @@
     <section class="section">
       <div class="wrap narrow">
         <h1>Guía de uso de PodFlow</h1>
-        <p class="lead">PodFlow 0.9.0 está disponible en portugués de Brasil, inglés y español. Abre <strong>Preferencias → General → Idioma de la interfaz</strong>, elige un idioma y vuelve a abrir la aplicación. De forma predeterminada, PodFlow sigue el idioma del sistema si está disponible y usa el portugués de Brasil en los demás casos.</p>
+        <p class="lead">Novedad de PodFlow 0.10.0: <a href="#ingles">estudia inglés con tus podcasts y exporta tarjetas a Anki</a>.</p>
+        <p>PodFlow está disponible en portugués de Brasil, inglés y español. Abre <strong>Preferencias → General → Idioma de la interfaz</strong>, elige un idioma y vuelve a abrir la aplicación. De forma predeterminada, PodFlow sigue el idioma del sistema si está disponible y usa el portugués de Brasil en los demás casos.</p>
       </div>
     </section>
     <section id="ia" class="section tinted">
@@ -45,18 +46,37 @@
         <img class="shot" src="screenshots/study-es.png" alt="Pantalla En reproducción con una transcripción y su traducción" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="tarjetas" class="section">
+    <section id="ingles" class="section">
+      <div class="wrap split">
+        <div>
+          <h2>Estudia inglés con tus podcasts</h2>
+          <p>Abre <strong>Estudio → Inglés</strong> en la barra lateral. Consulta el panel del día y el historial de los últimos 7 días o pulsa <strong>Empezar a practicar</strong> para ir directamente al <a href="#tarjetas">repaso diario</a>.</p>
+          <ul class="checks">
+            <li><strong>Cuaderno</strong>: filtra por podcast y abre una <a href="#ia">nota guardada</a>. Pulsa <strong>Escuchar desde aquí</strong> para reproducir el episodio desde el inicio de la frase.</li>
+            <li><strong>Tarjetas</strong>: busca una expresión o el texto del reverso y filtra por podcast y estado de la tarjeta. La <strong>Práctica libre</strong> baraja las tarjetas filtradas sin cambiar el calendario de repasos. También puedes practicar con una sola nota o tarjeta.</li>
+            <li><strong>Rutina</strong>: fija el límite diario de tarjetas nuevas. Si quieres, pídele a la IA que cree tarjetas o te sugiera una rutina.</li>
+          </ul>
+          <details>
+            <summary>¿Cómo exporto las tarjetas a Anki?</summary>
+            <p>En <strong>Tarjetas</strong>, aplica los filtros, pulsa <strong>Exportar a Anki</strong> y guarda el archivo TSV. Al importarlo en Anki Desktop, comprueba que el separador sea la tabulación, que el HTML esté activado y que las dos columnas correspondan al anverso y al reverso.</p>
+            <p>El archivo local incluye las respuestas, las pistas disponibles y el fragmento original, pero no el historial de repasos. Cualquier persona con acceso al archivo puede leerlo. PodFlow no se sincroniza con Anki.</p>
+          </details>
+        </div>
+        <img class="shot" src="screenshots/english-es.png" alt="Panel de Inglés con los repasos de hoy y la actividad de los últimos 7 días" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+    <section id="tarjetas" class="section tinted">
       <div class="wrap split">
         <div>
           <h2>Practica con tarjetas</h2>
-          <p>PodFlow crea tarjetas en tu equipo a partir de las notas antiguas y nuevas. Cada tarjeta conserva el fragmento original del episodio y la explicación, si la hay.</p>
+          <p>PodFlow crea tarjetas en tu equipo a partir de las notas antiguas y nuevas de todos los episodios. Cada tarjeta conserva el fragmento original del episodio y la explicación, si la hay. El repaso funciona sin IA.</p>
           <ol>
-            <li>Elige <strong>Practicar con tarjetas</strong> en el menú principal o en el <strong>Cuaderno de estudio</strong> de la transcripción. El repaso diario reúne notas de todos los episodios y funciona sin IA.</li>
-            <li>Elige de 1 a 30 tarjetas nuevas al día (5 por defecto) y pulsa <strong>Empezar a practicar</strong>. Los repasos tienen prioridad y no cuentan para el límite.</li>
+            <li>En <a href="#ingles">Estudio → Inglés</a>, abre <strong>Rutina</strong> para elegir de 1 a 30 tarjetas nuevas al día (5 por defecto). Los repasos tienen prioridad y no cuentan para el límite.</li>
+            <li>Pulsa <strong>Empezar a practicar</strong>. También puedes elegir <strong>Practicar con tarjetas</strong> en el menú principal o en el <strong>Cuaderno de estudio</strong> de la transcripción.</li>
             <li>Intenta recordar el significado y pulsa <strong>Mostrar respuesta</strong>. Elige <strong>Otra vez</strong>, <strong>Difícil</strong>, <strong>Bien</strong> o <strong>Fácil</strong>. Con la repetición espaciada, las tarjetas más difíciles vuelven a aparecer antes.</li>
           </ol>
           <details>
-            <summary>¿Cómo funcionan las opciones de IA?</summary>
+            <summary>¿Cómo funcionan las opciones de IA de la pestaña Rutina?</summary>
             <p><strong>Crear con IA</strong> envía a OpenRouter solo los fragmentos de hasta 5 notas que aún no has empezado a repasar. Las tarjetas generadas sustituyen a las de esas notas y explican palabras o expresiones en su contexto.</p>
             <p><strong>Sugerir rutina</strong> envía solo las cifras del repaso, sin el texto de las notas. Tú decides si quieres aplicar el límite sugerido.</p>
             <p>Ambas opciones usan <a href="#ia">tu propia clave de OpenRouter</a> y pueden tener un coste.</p>
@@ -65,7 +85,7 @@
         <img class="shot" src="screenshots/flashcards-es.png" alt="Tarjeta con una expresión en el contexto original del episodio" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="sincronizacion" class="section tinted">
+    <section id="sincronizacion" class="section">
       <div class="wrap split">
         <div>
           <h2>Sincroniza tus podcasts</h2>
@@ -79,7 +99,7 @@
         <img class="shot" src="screenshots/sync-es.png" alt="Preferencias de sincronización con los tres tipos de servicio" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="rss" class="section">
+    <section id="rss" class="section tinted">
       <div class="wrap split">
         <div>
           <h2>Añade un podcast por RSS</h2>

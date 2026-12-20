@@ -860,7 +860,13 @@ class TranscriptPanel(Gtk.Box):
                               child=Adw.ButtonContent(icon_name="view-list-symbolic",
                                                       label=_("Treinar com flashcards")),
                               tooltip_text=_("Revisar o caderno de todos os episódios"))
-        self.notebook_box.append(practice)
+        tools = Gtk.Box(spacing=6)
+        practice.set_hexpand(True)
+        tools.append(practice)
+        tools.append(Gtk.Button(icon_name="go-next-symbolic", css_classes=["circular", "flat"],
+                                action_name="win.show-section", action_target=GLib.Variant("s", "english"),
+                                tooltip_text=_("Abrir a área de inglês")))
+        self.notebook_box.append(tools)
         if not notes:
             empty = Adw.StatusPage(
                 icon_name="starred-symbolic",

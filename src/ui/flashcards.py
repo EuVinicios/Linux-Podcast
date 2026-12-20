@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import time
+from collections import deque
 from datetime import datetime, timedelta
 
-from gi.repository import Adw, Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, GObject, Gtk
 
 from ..core.review import ReviewDeck
 from ..i18n import _, ngettext
@@ -31,15 +32,151 @@ def _interval(seconds):
     return ngettext("1 dia", "{n} dias", days).format(n=days)
 
 
+class ReviewRoutine(GObject.Object):
+    """One assistant and one limit for the sidebar and the notebook dialog."""
+
+    __gsignals__ = {
+        "changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        "limit-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
+    }
+
+    def __init__(self, app, deck):
+        super().__init__()
+        self.app = app
+        self.deck = deck
+        self.busy = False
+
+    def populate(self, container, stats):
+        routine = _column(8)
+        row = Gtk.Box(spacing=8)
+        title = label(_("Novos cartões por dia"), ("heading",), wrap=True)
+        title.set_hexpand(True)
+        row.append(title)
+        spin = Gtk.SpinButton.new_with_range(1, 30, 1)
+        spin.set_value(stats.limit)
+        spin.set_numeric(True)
+        spin.set_sensitive(not self.busy)
+        spin.update_property([Gtk.AccessibleProperty.LABEL], [title.get_text()])
+        spin.connect("value-changed", self._limit_changed, container)
+        row.append(spin)
+        routine.append(row)
+        routine.append(label(_("As revisões vêm primeiro e não contam para o limite."),
+                             ("caption", "dim-label"), wrap=True))
+        container.append(routine)
+        self._ai_tools(container, stats)
+
+    def _limit_changed(self, spin, container):
+        self.deck.set_limit(spin.get_value_as_int())
+        # Keep the spin button (and keyboard focus) stable while adjusting the limit.
+        container.remove(container.get_last_child())
+        self._ai_tools(container, self.deck.summary())
+        self.emit("limit-changed")
+
+    def _ai_tools(self, container, stats):
+        box = _column(10, css_classes=["card", "review-tools"])
+        container.append(box)
+        box.append(label(_("Assistente de estudo"), ("heading",)))
+        if self.busy:
+            progress = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+            progress.append(Adw.Spinner(width_request=18, height_request=18))
+            progress.append(label(_("Preparando seu treino…")))
+            box.append(progress)
+            return
+        if not self.app.ai.configured:
+            box.append(label(_("O treino funciona offline. Conecte o OpenRouter para criar cartões "
+                               "e receber sugestões de rotina com IA."), ("dim-label",), wrap=True))
+            settings = Gtk.Button(label=_("Configurações de IA e OpenRouter"))
+            settings.connect("clicked", self._configure)
+            box.append(settings)
+            self._proposal(box, stats)
+            return
+        pending = self.deck.pending_notes(limit=5)
+        if pending:
+            box.append(label(_("Criar cartões envia até 5 trechos ainda não estudados ao OpenRouter. "
+                               "A rotina usa só contagens do treino. Pode haver custo."),
+                             ("caption", "dim-label"), wrap=True))
+        else:
+            box.append(label(_("A sugestão envia apenas contagens do treino ao OpenRouter. Pode haver custo."),
+                             ("caption", "dim-label"), wrap=True))
+        actions = Gtk.Box(spacing=8, homogeneous=True)
+        if pending:
+            generate = Gtk.Button(label=_("Criar com IA"), css_classes=["review-link"])
+            generate.connect("clicked", lambda *_: self._generate(pending))
+            actions.append(generate)
+        suggest = Gtk.Button(label=_("Sugerir rotina"))
+        suggest.connect("clicked", lambda *_: self._suggest(stats))
+        actions.append(suggest)
+        box.append(actions)
+        self._proposal(box, stats)
+
+    def _proposal(self, box, stats):
+        proposal = self.app.db.get_setting("review_routine", None)
+        if proposal:
+            limit, advice = proposal
+            box.append(Gtk.Separator())
+            box.append(label(advice, wrap=True, selectable=True))
+            if limit != stats.limit:
+                apply = Gtk.Button(label=_("Usar limite diário: {n}").format(n=limit))
+                apply.connect("clicked", lambda *_: self._apply(limit))
+                box.append(apply)
+
+    def _configure(self, button):
+        from .preferences import PreferencesDialog
+
+        prefs = PreferencesDialog("ai")
+        prefs.connect("closed", lambda *_: self.emit("changed", ""))
+        prefs.present(button)
+
+    def _apply(self, limit):
+        self.deck.set_limit(limit)
+        self.emit("changed", "")
+
+    def _finish(self, message):
+        self.busy = False
+        self.emit("changed", message)
+
+    def _failed(self, _error):
+        self._finish(_("A IA não respondeu como esperado. Seu caderno continua disponível."))
+
+    def _generate(self, notes):
+        def done(result):
+            count = sum(self.deck.add_generated(note_id, cards) for note_id, cards in result.items())
+            self._finish(_("Cartões criados: {n}").format(n=count))
+
+        if self.busy:
+            return
+        self.busy = True
+        self.emit("changed", "")
+        self.app.transcription.generate_flashcards(notes, on_done=done, on_error=self._failed)
+
+    def _suggest(self, stats):
+        def done(result):
+            self.app.db.set_setting("review_routine", list(result))
+            self._finish(_("Sugestão salva. Seu limite não mudou."))
+
+        if self.busy:
+            return
+        self.busy = True
+        self.emit("changed", "")
+        counts = {key: getattr(stats, key) for key in
+                  ("total", "due", "new", "unseen", "today", "lapses", "limit")}
+        self.app.transcription.suggest_routine(counts, on_done=done, on_error=self._failed)
+
+
 class FlashcardsDialog(Adw.Dialog):
     __gtype_name__ = "PodFlowFlashcardsDialog"
+    __gsignals__ = {"reviewed": (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     def __init__(self, app):
         super().__init__(title=_("Caderno de estudos"), content_width=496, content_height=596)
         self.app = app
         self.deck = ReviewDeck(app.db)
         self.card = None
-        self._busy = False
+        self.routine = ReviewRoutine(app, self.deck)
+        self.routine.connect("changed", self._routine_changed)
+        self.routine.connect("limit-changed", self._limit_changed)
+        self._practice = None
+        self._direct = False
         self._timer = 0
         self._completed = 0
         self._answer = None
@@ -60,12 +197,35 @@ class FlashcardsDialog(Adw.Dialog):
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         keys.connect("key-pressed", self._key_pressed)
         self.add_controller(keys)
-        self.connect("map", lambda *_: self._home())
+        self.connect("map", lambda *_: self._next() if self._direct else self._home())
         self.connect("closed", self._closed)
+
+    def start(self, parent, cards=None):
+        """Start scheduled review, or a separate ungraded session for these cards."""
+        if self.routine.busy or self.get_mapped():
+            return
+        self._direct = True
+        self._completed = 0
+        self._practice = deque(cards) if cards is not None else None
+        self.present(parent)
+
+    def _routine_changed(self, _routine, message):
+        if self.get_mapped() and self.card is None:
+            self._home()
+            if message:
+                self._toast.add_toast(Adw.Toast.new(message))
+                self._show_after_layout(self.body.get_last_child())
+
+    def _limit_changed(self, *_):
+        if self.get_mapped() and self.card is None:
+            self.body.remove(self.body.get_first_child())
+            self._hero(self.deck.summary())
 
     def _closed(self, *_):
         self._cancel_refresh()
         self.card = self._answer = None
+        self._practice = None
+        self._direct = False
         clear(self.body)
         clear(self.footer)
 
@@ -79,7 +239,7 @@ class FlashcardsDialog(Adw.Dialog):
         clear(self.body)
         clear(self.footer)
         self._answer = None
-        self._back.set_visible(training)
+        self._back.set_visible(training and not self._direct)
         self.footer.set_visible(training)
         self.scroll.get_vadjustment().set_value(0)
 
@@ -96,8 +256,7 @@ class FlashcardsDialog(Adw.Dialog):
             return
 
         self._hero(stats)
-        self._routine(stats)
-        self._ai_tools(stats)
+        self.routine.populate(self.body, stats)
 
     def _hero(self, stats):
         self._cancel_refresh()
@@ -124,7 +283,7 @@ class FlashcardsDialog(Adw.Dialog):
         hero.append(counters)
         if available:
             start = Gtk.Button(label=_("Começar treino"), css_classes=["suggested-action", "pill"],
-                               sensitive=not self._busy)
+                               sensitive=not self.routine.busy)
             start.connect("clicked", lambda *_: self._next())
             hero.append(start)
         elif stats.next_due:
@@ -135,129 +294,28 @@ class FlashcardsDialog(Adw.Dialog):
             hero.append(_center(_("Crie cartões com IA para os trechos sem tradução ou explicação.")))
         self.body.prepend(hero)
 
-    def _routine(self, stats):
-        routine = _column(8)
-        row = Gtk.Box(spacing=8)
-        title = label(_("Novos cartões por dia"), ("heading",), wrap=True)
-        title.set_hexpand(True)
-        row.append(title)
-        spin = Gtk.SpinButton.new_with_range(1, 30, 1)
-        spin.set_value(stats.limit)
-        spin.set_numeric(True)
-        spin.set_sensitive(not self._busy)
-        spin.update_property([Gtk.AccessibleProperty.LABEL], [title.get_text()])
-        spin.connect("value-changed", self._limit_changed)
-        row.append(spin)
-        routine.append(row)
-        routine.append(label(_("As revisões vêm primeiro e não contam para o limite."),
-                             ("caption", "dim-label"), wrap=True))
-        self.body.append(routine)
-
-    def _limit_changed(self, spin):
-        self.deck.set_limit(spin.get_value_as_int())
-        # Keep the spin button (and keyboard focus) stable while adjusting the limit.
-        stats = self.deck.summary()
-        self.body.remove(self.body.get_first_child())
-        self.body.remove(self.body.get_last_child())
-        self._hero(stats)
-        self._ai_tools(stats)
-
-    def _ai_tools(self, stats):
-        box = _column(10, css_classes=["card", "review-tools"])
-        self.body.append(box)
-        box.append(label(_("Assistente de estudo"), ("heading",)))
-        if not self.app.ai.configured:
-            box.append(label(_("O treino funciona offline. Conecte o OpenRouter para criar cartões "
-                               "e receber sugestões de rotina com IA."), ("dim-label",), wrap=True))
-            settings = Gtk.Button(label=_("Configurações de IA e OpenRouter"))
-            settings.connect("clicked", self._configure)
-            box.append(settings)
-            return
-        pending = self.deck.pending_notes(limit=5)
-        if pending:
-            box.append(label(_("Criar cartões envia até 5 trechos ainda não estudados ao OpenRouter. "
-                               "A rotina usa só contagens do treino. Pode haver custo."),
-                             ("caption", "dim-label"), wrap=True))
-        else:
-            box.append(label(_("A sugestão envia apenas contagens do treino ao OpenRouter. Pode haver custo."),
-                             ("caption", "dim-label"), wrap=True))
-        if self._busy:
-            progress = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
-            progress.append(Adw.Spinner(width_request=18, height_request=18))
-            progress.append(label(_("Preparando seu treino…")))
-            box.append(progress)
-            return
-        actions = Gtk.Box(spacing=8, homogeneous=True)
-        if pending:
-            generate = Gtk.Button(label=_("Criar com IA"), css_classes=["review-link"])
-            generate.connect("clicked", lambda *_: self._generate(pending))
-            actions.append(generate)
-        suggest = Gtk.Button(label=_("Sugerir rotina"))
-        suggest.connect("clicked", lambda *_: self._suggest(stats))
-        actions.append(suggest)
-        box.append(actions)
-        proposal = self.app.db.get_setting("review_routine", None)
-        if proposal:
-            limit, advice = proposal
-            box.append(Gtk.Separator())
-            box.append(label(advice, wrap=True, selectable=True))
-            if limit != stats.limit:
-                apply = Gtk.Button(label=_("Usar limite diário: {n}").format(n=limit))
-                apply.connect("clicked", lambda *_: self._apply(limit))
-                box.append(apply)
-
-    def _configure(self, *_):
-        from .preferences import PreferencesDialog
-
-        prefs = PreferencesDialog("ai")
-        prefs.connect("closed", lambda *_: self._home() if self.get_mapped() else None)
-        prefs.present(self)
-
-    def _apply(self, limit):
-        self.deck.set_limit(limit)
-        self._home()
-
-    def _finish(self, message):
-        self._busy = False
-        if self.get_mapped():
-            self._home()
-            self._toast.add_toast(Adw.Toast.new(message))
-
-    def _failed(self, _error):
-        self._finish(_("A IA não respondeu como esperado. Seu caderno continua disponível."))
-
-    def _generate(self, notes):
-        def done(result):
-            count = sum(self.deck.add_generated(note_id, cards) for note_id, cards in result.items())
-            self._finish(_("Cartões criados: {n}").format(n=count))
-
-        self._busy = True
-        self._home()
-        self.app.transcription.generate_flashcards(notes, on_done=done, on_error=self._failed)
-
-    def _suggest(self, stats):
-        def done(result):
-            self.app.db.set_setting("review_routine", list(result))
-            self._finish(_("Sugestão salva. Seu limite não mudou."))
-            if self.get_mapped():
-                self._show_after_layout(self.body.get_last_child())
-
-        self._busy = True
-        self._home()
-        counts = {key: getattr(stats, key) for key in
-                  ("total", "due", "new", "unseen", "today", "lapses", "limit")}
-        self.app.transcription.suggest_routine(counts, on_done=done, on_error=self._failed)
-
     def _next(self):
-        self.card = card = self.deck.next_card()
+        practice = self._practice is not None
+        if practice:
+            remaining = len(self._practice)
+            card = self._practice.popleft() if self._practice else None
+        else:
+            card = self.deck.next_card()
+            stats = self.deck.summary()
+            remaining = stats.due + stats.new
+        self.card = card
         if card is None:
-            self._home()
+            if self._direct:
+                self.close()
+                self.app._toast(_("Prática concluída. Sua agenda não mudou.") if practice
+                                else _("Treino concluído!"))
+            else:
+                self._home()
             return
         self._reset(True)
-        stats = self.deck.summary()
-        remaining = stats.due + stats.new
         status = Gtk.Box(spacing=8)
-        status.append(label(_("Revisão") if card.reps else _("Novo cartão"), ("heading", "accent")))
+        title = _("Prática livre") if practice else (_("Revisão") if card.reps else _("Novo cartão"))
+        status.append(label(title, ("heading", "accent")))
         status.append(Gtk.Box(hexpand=True))
         status.append(label(_("{done} de {total}").format(done=self._completed + 1,
                             total=self._completed + remaining), ("numeric", "dim-label")))
@@ -312,6 +370,20 @@ class FlashcardsDialog(Adw.Dialog):
             return
         self._answer.set_visible(True)
         clear(self.footer)
+        if self._practice is not None:
+            self.footer.append(_center(_("Esta prática não altera a próxima revisão."), "caption", "dim-label"))
+            buttons = Gtk.Box(homogeneous=True, spacing=8)
+            again = Gtk.Button(label=_("De novo"), css_classes=["pill"])
+            again.connect("clicked", lambda *_: self._advance(True))
+            buttons.append(again)
+            next_card = Gtk.Button(label=_("Próximo") if self._practice else _("Concluir"),
+                                   css_classes=["pill", "suggested-action"])
+            next_card.connect("clicked", lambda *_: self._advance(False))
+            buttons.append(next_card)
+            self.footer.append(buttons)
+            next_card.grab_focus()
+            self._show_after_layout(self._answer)
+            return
         self.footer.append(_center(_("Como foi lembrar?"), "heading"))
         grades = Gtk.Box(homogeneous=True, spacing=6)
         self.footer.append(grades)
@@ -344,18 +416,30 @@ class FlashcardsDialog(Adw.Dialog):
 
         target.add_tick_callback(scroll_to_answer)
 
+    def _advance(self, repeat):
+        if self._practice is None or not self.card or not self._answer.get_visible():
+            return
+        if repeat:
+            self._practice.append(self.card)
+        self._completed += 1
+        self._next()
+
     def _rate(self, grade):
-        if not self.card or not self._answer.get_visible():
+        if self._practice is not None or not self.card or not self._answer.get_visible():
             return
         if self.deck.rate(self.card, grade):
             self._completed += 1
+            self.emit("reviewed")
         self._next()
 
     def _key_pressed(self, _controller, keyval, _code, state):
         if not self.card or state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
             return False
         if keyval == Gdk.KEY_space:
-            self._reveal()
+            if self._practice is not None and self._answer.get_visible():
+                self._advance(False)
+            else:
+                self._reveal()
             return True
         if Gdk.KEY_1 <= keyval <= Gdk.KEY_4:
             self._rate(keyval - Gdk.KEY_0)

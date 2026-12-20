@@ -327,8 +327,8 @@ class PodFlowApplication(Adw.Application):
             support_url=f"{config.WEBSITE}#perguntas",
             release_notes_version=config.VERSION,
             release_notes=_(
-                "<p>Treine palavras e expressões do caderno com flashcards e repetição espaçada.</p>"
-                "<p>Revise offline ou use a IA para criar cartões e sugerir uma rotina.</p>"),
+                "<p>Abra Estudos → Inglês para ver seu caderno, seus flashcards e sua rotina.</p>"
+                "<p>Busque trechos, pratique sem alterar a agenda e exporte cartões para o Anki.</p>"),
         )
         about.add_link(_("Guia de uso"), self._guide_url())
         about.add_link(_("Código-fonte"), config.REPOSITORY)

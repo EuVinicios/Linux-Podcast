@@ -4,6 +4,16 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.10.0] - 2026-12-20
+
+### Adicionado
+
+- **Estudos → Inglês** na barra lateral reúne o painel do dia, o histórico dos últimos 7 dias e as abas **Caderno**, **Flashcards** e **Rotina**. Os atalhos para o treino no menu principal e na transcrição continuam disponíveis.
+- **Busca e filtros**: encontre uma expressão ou uma palavra no verso dos cartões, escolha um podcast e filtre os cartões por estado.
+- **Ouvir a partir daqui** nos detalhes da anotação inicia a reprodução do episódio no instante da frase.
+- **Prática livre** para estudar uma anotação, um cartão ou os cartões filtrados em ordem aleatória, sem alterar a agenda. **Começar treino** abre diretamente a revisão espaçada do dia.
+- **Exportar para o Anki** salva os cartões filtrados em um arquivo TSV local para importar no Anki Desktop. Inclui respostas, dicas e contexto, sem histórico de revisões nem sincronização.
+
 ## [0.9.0] - 2026-12-20
 
 ### Adicionado
@@ -233,6 +243,7 @@ Primeira versão pública. 🎉
 - Busca no catálogo da Apple e adição de podcasts por URL de feed RSS.
 - Pacotes `.deb` (Ubuntu 26.04+) e Flatpak (GNOME 50) gerados automaticamente no GitHub Actions.
 
+[0.10.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.10.0
 [0.9.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.9.0
 [0.8.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.8.0
 [0.7.2]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.7.2
