@@ -26,7 +26,7 @@
   <main class="article">
     <div class="wrap narrow">
       <h1>Política de privacidade</h1>
-      <p>Última atualização em <time datetime="2026-12-01">1º de dezembro de 2026</time>.</p>
+      <p>Última atualização em <time datetime="2026-12-20">20 de dezembro de 2026</time>.</p>
 
       <p>
         O PodFlow é um aplicativo de código aberto que roda no seu computador. Ele não tem
@@ -36,6 +36,7 @@
       <h2>O que fica no seu computador</h2>
       <ul>
         <li>Programas seguidos, progresso, fila, histórico, transcrições, traduções e caderno de estudos ficam no banco de dados local.</li>
+        <li>O PodFlow cria flashcards a partir das notas salvas e agenda as revisões no próprio computador. Os cartões e o progresso do treino não entram na sincronização com o gPodder.</li>
         <li>Episódios baixados ficam na pasta de dados. Capas e rankings ficam no cache.</li>
       </ul>
       <p>Os caminhos padrão são <code>~/.local/share/podflow</code> e <code>~/.cache/podflow</code>. No Snap, as pastas ficam em <code>~/snap/podflow/</code> e, no Flatpak, em <code>~/.var/app/io.github.euvinicios.PodFlow/</code>.</p>
@@ -51,6 +52,14 @@
       <p>
         Se você usar a transcrição ao vivo, o PodFlow envia blocos do áudio ao OpenRouter para gerar o texto.
         Para tradução ou estudo de expressões, envia os trechos relevantes da transcrição.
+      </p>
+      <p>A <a href="./#guia-flashcards">revisão com flashcards</a> não precisa de IA. Só há envio de dados do treino ao OpenRouter se você escolher uma destas opções:</p>
+      <ul>
+        <li><strong>Criar com IA</strong>: envia apenas os trechos de até 5 notas por vez, antes da primeira revisão, para identificar termos e expressões e explicar seus significados.</li>
+        <li><strong>Sugerir rotina</strong>: envia apenas as contagens do treino, sem o texto das notas nem o áudio.</li>
+      </ul>
+      <p>
+        Todos esses recursos de IA usam sua própria chave.
         O OpenRouter encaminha os dados ao provedor do modelo selecionado e pode cobrar pelo uso.
         Consulte a <a href="https://openrouter.ai/privacy">política de privacidade do OpenRouter</a>.
       </p>

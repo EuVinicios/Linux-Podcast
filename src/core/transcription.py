@@ -16,7 +16,9 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
+from typing import TypeVar
 
 from gi.repository import GObject, Gst
 
@@ -35,6 +37,7 @@ CHUNK_SECONDS = 40.0
 OVERLAP_SECONDS = 1.5
 LOOKAHEAD_CHUNKS = 1  # transcribe current chunk + 1 chunk ahead
 TRANSLATION_BATCH = 12
+_ReviewResult = TypeVar("_ReviewResult")
 
 
 def make_study_note_id(episode_id: str, text: str) -> str:
@@ -500,6 +503,48 @@ class TranscriptionManager(GObject.Object):
             return note
 
         tasks.run_async(worker, on_done=on_done, on_error=on_error, pool=self._study_pool)
+
+    def _run_review(self, request: Callable[[str], tuple[_ReviewResult | None, float]], *,
+                    on_done: Callable[[_ReviewResult], None],
+                    on_error: Callable[[BaseException], None]) -> None:
+        if not self.ai.configured:
+            on_error(openrouter.OpenRouterError(_("Configure sua chave do OpenRouter nas Preferências")))
+            return
+
+        def worker() -> _ReviewResult:
+            api_key = self.ai.get_api_key()
+            if not api_key:
+                raise openrouter.OpenRouterError(_("Chave do OpenRouter não encontrada"))
+            try:
+                result, cost = request(api_key)
+            except openrouter.OpenRouterError as error:
+                # A malformed completion can still be billed by the provider.
+                if error.cost_usd:
+                    self.ai.record_usage(error.cost_usd)
+                raise
+            if cost:
+                self.ai.record_usage(cost)
+            if not result:
+                raise openrouter.OpenRouterError(_("Resposta inválida do OpenRouter"))
+            return result
+
+        tasks.run_async(worker, on_done=on_done, on_error=on_error, pool=self._study_pool)
+
+    def generate_flashcards(self, notes: list[StudyNote], *,
+                            on_done: Callable[[openrouter.GeneratedCards], None],
+                            on_error: Callable[[BaseException], None]) -> None:
+        """Return card candidates by local note ID; only the caller may save them."""
+        excerpts = {note.id: note.text for note in notes[:openrouter.FLASHCARD_BATCH]}
+        request = partial(openrouter.generate_flashcards, excerpts=excerpts,
+                          model=self.ai.study_model, target_lang=self.ai.target_language)
+        self._run_review(request, on_done=on_done, on_error=on_error)
+
+    def suggest_routine(self, stats: dict[str, int], *,
+                        on_done: Callable[[tuple[int, str]], None],
+                        on_error: Callable[[BaseException], None]) -> None:
+        """Return a suggested new-card limit and plan without changing preferences."""
+        request = partial(openrouter.suggest_routine, stats=stats.copy(), model=self.ai.study_model)
+        self._run_review(request, on_done=on_done, on_error=on_error)
 
     def toggle_save_note(self, note: StudyNote) -> StudyNote:
         updated = StudyNote(

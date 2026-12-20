@@ -4,6 +4,14 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.9.0] - 2026-12-20
+
+### Adicionado
+
+- **Treinar com flashcards** no menu principal e no Caderno de estudos da transcrição. A revisão diária reúne notas antigas e novas de todos os episódios, com o trecho original e as explicações disponíveis.
+- **Repetição espaçada local**: revele a resposta e escolha **De novo**, **Difícil**, **Bom** ou **Fácil** para ajustar o intervalo até a próxima revisão. O limite diário de cartões novos vai de 1 a 30, com 5 por padrão.
+- **IA opcional**: **Criar com IA** envia ao OpenRouter apenas os trechos de até 5 notas ainda não estudadas por vez para extrair termos e expressões com seus significados. **Sugerir rotina** envia apenas as contagens do treino. Ambas as opções usam sua própria chave e podem gerar custos.
+
 ## [0.8.0] - 2026-12-02
 
 ### Adicionado
@@ -225,6 +233,7 @@ Primeira versão pública. 🎉
 - Busca no catálogo da Apple e adição de podcasts por URL de feed RSS.
 - Pacotes `.deb` (Ubuntu 26.04+) e Flatpak (GNOME 50) gerados automaticamente no GitHub Actions.
 
+[0.9.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.9.0
 [0.8.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.8.0
 [0.7.2]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.7.2
 [0.5.0]: https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.5.0

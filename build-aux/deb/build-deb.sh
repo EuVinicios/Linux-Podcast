@@ -48,6 +48,9 @@ Description: native GNOME podcast player with Brazilian charts
  pitch-preserving playback speed. Integrates with GNOME Shell media
  controls through MPRIS.
  .
+ Study phrases from podcast transcripts with a local notebook and spaced
+ repetition flashcards. Optional AI features use your own OpenRouter key.
+ .
  Followed shows and episode progress can optionally be synced with
  gpodder.net, Nextcloud (GPodder Sync) or any gPodder-compatible server.
 EOF

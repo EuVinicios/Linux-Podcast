@@ -327,8 +327,8 @@ class PodFlowApplication(Adw.Application):
             support_url=f"{config.WEBSITE}#perguntas",
             release_notes_version=config.VERSION,
             release_notes=_(
-                "<p>O PodFlow agora tem interface em português do Brasil, inglês e espanhol.</p>"
-                "<p>Escolha o idioma em Preferências → Geral e reabra o app para aplicar.</p>"),
+                "<p>Treine palavras e expressões do caderno com flashcards e repetição espaçada.</p>"
+                "<p>Revise offline ou use a IA para criar cartões e sugerir uma rotina.</p>"),
         )
         about.add_link(_("Guia de uso"), self._guide_url())
         about.add_link(_("Código-fonte"), config.REPOSITORY)

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PodFlow user guide</title>
-  <meta name="description" content="Set up AI transcription and podcast sync, add an RSS feed, and choose the PodFlow interface language.">
+  <meta name="description" content="Set up transcription, practice with flashcards from your podcasts, sync shows, add RSS feeds, and choose the PodFlow interface language.">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="alternate" hreflang="pt-BR" href="./#guia">
@@ -28,7 +28,7 @@
     <section class="section">
       <div class="wrap narrow">
         <h1>PodFlow user guide</h1>
-        <p class="lead">PodFlow 0.8.0 supports Brazilian Portuguese, English, and Spanish. Open <strong>Preferences → General → Interface language</strong>, choose a language, and reopen the app. By default, PodFlow follows your system language when supported and uses Brazilian Portuguese otherwise.</p>
+        <p class="lead">PodFlow 0.9.0 supports Brazilian Portuguese, English, and Spanish. Open <strong>Preferences → General → Interface language</strong>, choose a language, and reopen the app. By default, PodFlow follows your system language when supported and uses Brazilian Portuguese otherwise.</p>
       </div>
     </section>
     <section id="ai" class="section tinted">
@@ -38,14 +38,34 @@
           <ol>
             <li>Open <strong>Preferences → AI &amp; Transcription</strong>. Select <strong>Connect with OpenRouter</strong> and authorize in your browser, or paste your own API key and select <strong>Save key</strong>.</li>
             <li>Select a transcription model, a study model, and a translation language. In <strong>Now Playing</strong>, open <strong>Transcript &amp; Study</strong> and select <strong>Transcribe live</strong>.</li>
-            <li>Turn on <strong>Bilingual</strong> to read translations below each phrase. Use the dictionary icon next to a phrase to get an explanation and save it to your study notebook.</li>
+            <li>Turn on <strong>Bilingual</strong> to read translations below each phrase. Use the dictionary icon next to a phrase to get an explanation. Select <strong>Save to notebook</strong> to <a href="#flashcards">review it with flashcards</a>.</li>
           </ol>
           <p>Transcripts included in RSS feeds are available without an account. OpenRouter may charge for live transcription, translations, and explanations. Automatic transcription is off by default.</p>
         </div>
         <img class="shot" src="screenshots/study-en.png" alt="Now Playing showing a transcript with translations" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="sync" class="section">
+    <section id="flashcards" class="section">
+      <div class="wrap split">
+        <div>
+          <h2>Practice with flashcards</h2>
+          <p>PodFlow turns existing and new study notes into flashcards on your computer. Each card keeps the original excerpt and any available explanation.</p>
+          <ol>
+            <li>Choose <strong>Practice with flashcards</strong> from the main menu or the transcript’s <strong>Study notebook</strong>. Your daily review includes notes from all episodes and works without AI.</li>
+            <li>Set a daily limit of 1 to 30 new cards (5 by default) and select <strong>Start practice</strong>. Reviews come first and don’t count toward the limit.</li>
+            <li>Try to recall the meaning, then select <strong>Show answer</strong>. Choose <strong>Again</strong>, <strong>Hard</strong>, <strong>Good</strong>, or <strong>Easy</strong>. PodFlow uses spaced repetition to bring harder cards back sooner.</li>
+          </ol>
+          <details>
+            <summary>How do the optional AI tools work?</summary>
+            <p><strong>Create with AI</strong> sends OpenRouter only the excerpts from up to 5 notes you haven’t started reviewing. The generated cards replace the ones for those notes and explain words or expressions in context.</p>
+            <p><strong>Suggest routine</strong> sends only review counts, not the text of your notes. You decide whether to apply the suggested limit.</p>
+            <p>Both tools use <a href="#ai">your own OpenRouter API key</a> and may incur charges.</p>
+          </details>
+        </div>
+        <img class="shot" src="screenshots/flashcards-en.png" alt="Flashcard showing an expression in its original podcast context" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+    <section id="sync" class="section tinted">
       <div class="wrap split">
         <div>
           <h2>Sync your podcasts</h2>
@@ -54,12 +74,12 @@
             <li>Sign in. On Nextcloud, install <strong>GPodder Sync</strong> on your server, then approve access in the browser or use an app password.</li>
             <li>Sign in to the same service and account on your other device. In PodFlow, select <strong>Sync now</strong> or enable <strong>Sync automatically</strong>.</li>
           </ol>
-          <p>Sync covers followed shows and episode progress. Downloads, the Up Next queue, and preferences stay on each device.</p>
+          <p>Sync covers followed shows and episode progress. Downloads, the Up Next queue, preferences, flashcards, and review progress stay on each device.</p>
         </div>
         <img class="shot" src="screenshots/sync-en.png" alt="Sync settings with the three supported provider options" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="rss" class="section tinted">
+    <section id="rss" class="section">
       <div class="wrap split">
         <div>
           <h2>Add a podcast by RSS</h2>

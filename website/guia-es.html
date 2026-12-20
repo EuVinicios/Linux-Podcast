@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guía de uso de PodFlow</title>
-  <meta name="description" content="Configura la transcripción con IA y la sincronización, añade un feed RSS y elige el idioma de la interfaz de PodFlow.">
+  <meta name="description" content="Configura la transcripción, practica con tarjetas de tus podcasts, sincroniza programas, añade feeds RSS y elige el idioma de PodFlow.">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="alternate" hreflang="pt-BR" href="./#guia">
@@ -28,7 +28,7 @@
     <section class="section">
       <div class="wrap narrow">
         <h1>Guía de uso de PodFlow</h1>
-        <p class="lead">PodFlow 0.8.0 está disponible en portugués de Brasil, inglés y español. Abre <strong>Preferencias → General → Idioma de la interfaz</strong>, elige un idioma y vuelve a abrir la aplicación. De forma predeterminada, PodFlow sigue el idioma del sistema si está disponible y usa el portugués de Brasil en los demás casos.</p>
+        <p class="lead">PodFlow 0.9.0 está disponible en portugués de Brasil, inglés y español. Abre <strong>Preferencias → General → Idioma de la interfaz</strong>, elige un idioma y vuelve a abrir la aplicación. De forma predeterminada, PodFlow sigue el idioma del sistema si está disponible y usa el portugués de Brasil en los demás casos.</p>
       </div>
     </section>
     <section id="ia" class="section tinted">
@@ -38,14 +38,34 @@
           <ol>
             <li>Abre <strong>Preferencias → IA y transcripción</strong>. Selecciona <strong>Conectar con OpenRouter</strong> y autoriza el acceso en el navegador, o pega tu clave de API y selecciona <strong>Guardar clave</strong>.</li>
             <li>Elige un modelo de transcripción, uno de estudio y el idioma de traducción. En <strong>En reproducción</strong>, abre <strong>Transcripción y estudio</strong> y selecciona <strong>Transcribir en directo</strong>.</li>
-            <li>Activa <strong>Bilingüe</strong> para ver la traducción debajo de cada frase. Usa el icono del diccionario junto a una frase para obtener una explicación y guardarla en el cuaderno de estudio.</li>
+            <li>Activa <strong>Bilingüe</strong> para ver la traducción debajo de cada frase. Usa el icono del diccionario junto a una frase para obtener una explicación. Selecciona <strong>Guardar en el cuaderno</strong> para <a href="#tarjetas">repasarla con tarjetas</a>.</li>
           </ol>
           <p>Las transcripciones incluidas en los feeds RSS están disponibles sin cuenta. OpenRouter puede cobrar por las transcripciones en directo, las traducciones y las explicaciones. La transcripción automática está desactivada inicialmente.</p>
         </div>
         <img class="shot" src="screenshots/study-es.png" alt="Pantalla En reproducción con una transcripción y su traducción" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="sincronizacion" class="section">
+    <section id="tarjetas" class="section">
+      <div class="wrap split">
+        <div>
+          <h2>Practica con tarjetas</h2>
+          <p>PodFlow crea tarjetas en tu equipo a partir de las notas antiguas y nuevas. Cada tarjeta conserva el fragmento original del episodio y la explicación, si la hay.</p>
+          <ol>
+            <li>Elige <strong>Practicar con tarjetas</strong> en el menú principal o en el <strong>Cuaderno de estudio</strong> de la transcripción. El repaso diario reúne notas de todos los episodios y funciona sin IA.</li>
+            <li>Elige de 1 a 30 tarjetas nuevas al día (5 por defecto) y pulsa <strong>Empezar a practicar</strong>. Los repasos tienen prioridad y no cuentan para el límite.</li>
+            <li>Intenta recordar el significado y pulsa <strong>Mostrar respuesta</strong>. Elige <strong>Otra vez</strong>, <strong>Difícil</strong>, <strong>Bien</strong> o <strong>Fácil</strong>. Con la repetición espaciada, las tarjetas más difíciles vuelven a aparecer antes.</li>
+          </ol>
+          <details>
+            <summary>¿Cómo funcionan las opciones de IA?</summary>
+            <p><strong>Crear con IA</strong> envía a OpenRouter solo los fragmentos de hasta 5 notas que aún no has empezado a repasar. Las tarjetas generadas sustituyen a las de esas notas y explican palabras o expresiones en su contexto.</p>
+            <p><strong>Sugerir rutina</strong> envía solo las cifras del repaso, sin el texto de las notas. Tú decides si quieres aplicar el límite sugerido.</p>
+            <p>Ambas opciones usan <a href="#ia">tu propia clave de OpenRouter</a> y pueden tener un coste.</p>
+          </details>
+        </div>
+        <img class="shot" src="screenshots/flashcards-es.png" alt="Tarjeta con una expresión en el contexto original del episodio" width="1270" height="810" loading="lazy">
+      </div>
+    </section>
+    <section id="sincronizacion" class="section tinted">
       <div class="wrap split">
         <div>
           <h2>Sincroniza tus podcasts</h2>
@@ -54,12 +74,12 @@
             <li>Inicia sesión. En Nextcloud, instala <strong>GPodder Sync</strong> en tu servidor y autoriza el acceso en el navegador o usa una contraseña de aplicación.</li>
             <li>En el otro dispositivo, inicia sesión en el mismo servicio con la misma cuenta. En PodFlow, selecciona <strong>Sincronizar ahora</strong> o activa <strong>Sincronizar automáticamente</strong>.</li>
           </ol>
-          <p>Se sincronizan los programas que sigues y el progreso de los episodios. Las descargas, la cola A continuación y las preferencias se quedan en cada dispositivo.</p>
+          <p>Se sincronizan los programas que sigues y el progreso de los episodios. Las descargas, la cola A continuación, las preferencias, las tarjetas y el progreso del repaso se quedan en cada dispositivo.</p>
         </div>
         <img class="shot" src="screenshots/sync-es.png" alt="Preferencias de sincronización con los tres tipos de servicio" width="1270" height="810" loading="lazy">
       </div>
     </section>
-    <section id="rss" class="section tinted">
+    <section id="rss" class="section">
       <div class="wrap split">
         <div>
           <h2>Añade un podcast por RSS</h2>

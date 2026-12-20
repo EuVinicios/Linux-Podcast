@@ -35,6 +35,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
         self._compact = False
         self._sidebar_icon_only = app.db.get_setting("sidebar_icon_only", False)
         self._current_section = ""
+        self._flashcards = None
 
         self._build()
         self._install_actions()
@@ -140,6 +141,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
         library = Gio.Menu()
         library.append(_("Atualizar biblioteca"), "app.refresh")
         library.append(_("Adicionar feed RSS…"), "app.add-feed")
+        library.append(_("Treinar com flashcards"), "win.flashcards")
         menu.append_section(None, library)
         view = Gio.Menu()
         view.append(_("Mostrar menu lateral") if self._sidebar_icon_only else _("Ocultar menu lateral"),
@@ -205,10 +207,19 @@ class PodFlowWindow(Adw.ApplicationWindow):
         add("open-now-playing", lambda *_: self.open_now_playing())
         add("close-now-playing", lambda *_: self.close_now_playing())
         add("toggle-now-playing", lambda *_: self.toggle_now_playing())
+        add("flashcards", lambda *_: self._show_flashcards())
         add("search", lambda *_: self._focus_search())
         add("refresh", lambda *_: self._refresh_visible())
         add("toggle-sidebar", lambda *_: self.toggle_sidebar())
         self.add_action(Gio.PropertyAction.new("toggle-queue", self.queue_split, "show-sidebar"))
+
+    def _show_flashcards(self) -> None:
+        from .ui.flashcards import FlashcardsDialog
+
+        if self.get_visible_dialog() is None:
+            if self._flashcards is None:
+                self._flashcards = FlashcardsDialog(self.app)
+            self._flashcards.present(self)
 
     def toggle_sidebar(self) -> None:
         if self.split.get_collapsed():
@@ -245,6 +256,8 @@ class PodFlowWindow(Adw.ApplicationWindow):
             self.set_sidebar_icon_only(True)
 
     def _on_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
+        if self.get_visible_dialog() is not None:
+            return False
         if keyval != Gdk.KEY_space or state & (Gdk.ModifierType.CONTROL_MASK |
                                                Gdk.ModifierType.ALT_MASK):
             return False

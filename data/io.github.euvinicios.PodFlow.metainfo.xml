@@ -43,6 +43,9 @@
       <li>Optional live transcription, bilingual translations, and a language study notebook</li>
       <li xml:lang="pt-BR">Transcrição ao vivo, tradução bilíngue e caderno de estudos de idiomas</li>
       <li xml:lang="es">Transcripción en directo opcional, traducciones bilingües y cuaderno de estudio de idiomas</li>
+      <li>Daily flashcards from your study notebook with local spaced repetition</li>
+      <li xml:lang="pt-BR">Revisão diária do caderno de estudos com flashcards e repetição espaçada local</li>
+      <li xml:lang="es">Repaso diario del cuaderno de estudio con tarjetas y repetición espaciada local</li>
       <li>Offline downloads, a sleep timer, and pitch-preserving speed from 0.5× to 2.5×</li>
       <li xml:lang="pt-BR">Downloads offline, timer de sono e velocidade de 0,5× a 2,5× sem alterar o tom da voz</li>
       <li xml:lang="es">Descargas sin conexión, temporizador de apagado y velocidad de 0,5× a 2,5× sin cambiar el tono</li>
@@ -54,19 +57,19 @@
       <li xml:lang="es">Temas claro y oscuro, diseño adaptable y controles multimedia del sistema</li>
     </ul>
     <p>
-      Read transcripts provided by podcasts without an account. Live transcription,
-      translation, and phrase explanations require your own OpenRouter API key.
-      OpenRouter may charge for usage.
+      Read transcripts provided by podcasts and review saved notes without an account.
+      Live transcription, translations, phrase explanations, AI-generated cards, and
+      routine suggestions use your own OpenRouter API key and may incur charges.
     </p>
     <p xml:lang="pt-BR">
-      Leia as transcrições fornecidas pelos podcasts sem precisar de conta. A transcrição
-      ao vivo, as traduções e as explicações de expressões usam sua própria chave do OpenRouter.
-      O serviço pode cobrar pelo uso.
+      Leia as transcrições fornecidas pelos podcasts e revise notas salvas sem precisar de conta.
+      A transcrição ao vivo, as traduções, as explicações, a criação de cartões com IA e as
+      sugestões de rotina usam sua própria chave do OpenRouter e podem gerar custos.
     </p>
     <p xml:lang="es">
-      Lee las transcripciones de los podcasts sin una cuenta. Para transcribir en directo,
-      traducir o explicar expresiones, usa tu propia clave de API de OpenRouter.
-      OpenRouter puede cobrar por el uso.
+      Lee las transcripciones de los podcasts y repasa las notas guardadas sin una cuenta.
+      La transcripción en directo, las traducciones, las explicaciones, la creación de tarjetas
+      con IA y las sugerencias de rutina usan tu propia clave de OpenRouter y pueden tener un coste.
     </p>
     <p>The interface is available in Brazilian Portuguese, English, and Spanish.</p>
     <p xml:lang="pt-BR">A interface está disponível em português do Brasil, inglês e espanhol.</p>
@@ -102,12 +105,15 @@
     <keyword>nextcloud</keyword>
     <keyword>transcript</keyword>
     <keyword>translation</keyword>
+    <keyword>flashcards</keyword>
     <keyword xml:lang="pt-BR">rankings</keyword>
     <keyword xml:lang="pt-BR">transcrição</keyword>
     <keyword xml:lang="pt-BR">tradução</keyword>
+    <keyword xml:lang="pt-BR">cartões</keyword>
     <keyword xml:lang="es">pódcast</keyword>
     <keyword xml:lang="es">transcripción</keyword>
     <keyword xml:lang="es">traducción</keyword>
+    <keyword xml:lang="es">tarjetas</keyword>
   </keywords>
 
   <branding>
@@ -117,49 +123,57 @@
 
   <screenshots>
     <screenshot type="default">
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/explore-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/explore.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/explore-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/explore-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/explore.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/explore-es.png</image>
       <caption>Browse featured shows and new releases</caption>
       <caption xml:lang="pt-BR">Explore os destaques e os lançamentos</caption>
       <caption xml:lang="es">Explora los programas destacados y los estrenos</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/study-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/study.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/study-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/study-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/study.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/study-es.png</image>
       <caption>Read bilingual transcripts and repeat phrases</caption>
       <caption xml:lang="pt-BR">Leia a transcrição bilíngue e repita frases</caption>
       <caption xml:lang="es">Lee transcripciones bilingües y repite frases</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/queue-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/queue.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/queue-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/flashcards-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/flashcards-light.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/flashcards-es.png</image>
+      <caption>Review expressions in context with daily flashcards</caption>
+      <caption xml:lang="pt-BR">Revise expressões no contexto do episódio com flashcards</caption>
+      <caption xml:lang="es">Repasa expresiones en el contexto del episodio con tarjetas</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/queue-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/queue.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/queue-es.png</image>
       <caption>Continue listening with the Up Next queue</caption>
       <caption xml:lang="pt-BR">Continue ouvindo com a fila A Seguir</caption>
       <caption xml:lang="es">Sigue escuchando con la cola A continuación</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/sync-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/sync.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/sync-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/sync-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/sync.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/sync-es.png</image>
       <caption>Sync shows and playback progress</caption>
       <caption xml:lang="pt-BR">Sincronize programas e progresso de reprodução</caption>
       <caption xml:lang="es">Sincroniza tus programas y el progreso</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/language-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/language.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/language-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/language-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/language.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/language-es.png</image>
       <caption>Choose your interface language in Preferences</caption>
       <caption xml:lang="pt-BR">Escolha o idioma da interface nas Preferências</caption>
       <caption xml:lang="es">Elige el idioma de la interfaz en Preferencias</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/add-feed-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/add-feed.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.8.0/data/screenshots/add-feed-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/add-feed-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/add-feed.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/Linux-Podcast/v0.9.0/data/screenshots/add-feed-es.png</image>
       <caption>Add a podcast from its RSS feed</caption>
       <caption xml:lang="pt-BR">Adicione um podcast pelo feed RSS</caption>
       <caption xml:lang="es">Añade un podcast desde su feed RSS</caption>
@@ -167,6 +181,16 @@
   </screenshots>
 
   <releases>
+    <release version="0.9.0" date="2026-12-20">
+      <description>
+        <p>Open the main menu or study notebook to practice with flashcards from all episodes. Reveal the answer and rate how well you remembered it. PodFlow schedules each review locally.</p>
+        <p xml:lang="pt-BR">Abra o menu principal ou o caderno de estudos para treinar com flashcards de todos os episódios. Revele a resposta e diga se foi fácil lembrar. O PodFlow agenda cada revisão no seu computador.</p>
+        <p xml:lang="es">Abre el menú principal o el cuaderno de estudio para practicar con tarjetas de todos los episodios. Muestra la respuesta e indica si te resultó fácil recordarla. PodFlow programa cada repaso en tu equipo.</p>
+        <p>Choose 1 to 30 new cards per day (5 by default). Optionally use AI to create cards from excerpts or suggest a routine based on review counts.</p>
+        <p xml:lang="pt-BR">Escolha de 1 a 30 cartões novos por dia (5 por padrão). Se quiser, use IA para criar cartões a partir dos trechos ou sugerir uma rotina com base nas contagens do treino.</p>
+        <p xml:lang="es">Elige de 1 a 30 tarjetas nuevas al día (5 por defecto). Si quieres, usa la IA para crear tarjetas a partir de los fragmentos o sugerir una rutina según las cifras del repaso.</p>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-02">
       <description>
         <p>Use PodFlow in Brazilian Portuguese, English, or Spanish. Change the interface language under Preferences → General and reopen the app.</p>

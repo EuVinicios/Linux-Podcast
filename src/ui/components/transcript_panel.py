@@ -856,6 +856,11 @@ class TranscriptPanel(Gtk.Box):
             return
         ep_id = self._episode.id if self._episode else None
         notes = self.db.list_saved_study_notes(ep_id)
+        practice = Gtk.Button(action_name="win.flashcards", css_classes=["pill", "review-link"],
+                              child=Adw.ButtonContent(icon_name="view-list-symbolic",
+                                                      label=_("Treinar com flashcards")),
+                              tooltip_text=_("Revisar o caderno de todos os episódios"))
+        self.notebook_box.append(practice)
         if not notes:
             empty = Adw.StatusPage(
                 icon_name="starred-symbolic",

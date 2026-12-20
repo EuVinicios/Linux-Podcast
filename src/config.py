@@ -9,7 +9,7 @@ from gi.repository import GLib
 
 APP_ID = "io.github.euvinicios.PodFlow"
 APP_NAME = "PodFlow"
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 DEVELOPER = "EuVinicios"
 WEBSITE = "https://euvinicios.github.io/Linux-Podcast/"
 REPOSITORY = "https://github.com/EuVinicios/Linux-Podcast"

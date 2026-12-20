@@ -31,6 +31,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dark", action="store_true", help="force the dark style")
     parser.add_argument("--light", action="store_true", help="force the light style")
     parser.add_argument("--narrow", action="store_true", help="also capture a phone-sized layout")
+    parser.add_argument("--flashcards", action="store_true", help="only capture the review dialog")
     parser.add_argument("--smoke", action="store_true",
                         help="offline smoke test: visit every screen, write nothing")
     parser.add_argument("--wait", type=float, default=5.0, help="seconds to wait per screen")
@@ -56,7 +57,9 @@ import src  # noqa: E402,F401  (sets GI versions, cleans the environment)
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from src.main import PodFlowApplication  # noqa: E402
-from src.models import Episode, Podcast, TranscriptSegment, TranscriptWord, make_episode_id  # noqa: E402
+from src.i18n import current_language  # noqa: E402
+from src.models import (Episode, Podcast, StudyNote, TranscriptSegment, TranscriptWord,
+                        make_episode_id)  # noqa: E402
 from src.utils.text import split_translation_phrases  # noqa: E402
 
 ERRORS: list[str] = []
@@ -181,6 +184,23 @@ class Director:
         self.win.now_playing.transcript_button.set_active(True)
         self.win.now_playing.transcript_panel.bilingual_btn.set_active(True)
 
+    def open_flashcards(self) -> None:
+        self.win.banner.set_revealed(False)
+        language = current_language()
+        answers = {
+            "en": ("step by step", "one step at a time", "Use it to break a big task into smaller steps."),
+            "es": ("step by step", "paso a paso", "Se usa para dividir una tarea en pasos pequeños."),
+            "pt_BR": ("step by step", "passo a passo", "Use para falar de algo que se faz em etapas, sem pressa."),
+        }
+        term, meaning, tip = answers[language]
+        episode = self.app.playback.current
+        for i, line in enumerate(self.app.db.list_transcript_segments(episode.id)):
+            self.app.db.save_study_note(StudyNote(
+                f"demo-card-{i}", episode.id, line.text, line.start, line.end, line.translation,
+                f"• {term} — {meaning} ({tip})" if not i else "", True))
+        self.win.now_playing.transcript_panel.notebook_toggle.set_active(ARGS.smoke)
+        self.win.activate_action("win.flashcards", None)
+
 
 def start(app: PodFlowApplication) -> None:
     if ARGS.dark:
@@ -190,6 +210,19 @@ def start(app: PodFlowApplication) -> None:
     app.window.set_default_size(ARGS.width, ARGS.height)
     d = Director(app)
     wait = ARGS.wait
+    if ARGS.flashcards or ARGS.smoke:
+        d.add("transcrição de exemplo", d.open_study_demo, 0.5)
+        d.add("treino do caderno", d.open_flashcards, 0.5)
+        d.add("captura rotina", lambda: d.shot("routine"), 0.1)
+        d.add("abrir cartão", lambda: d.win.get_visible_dialog()._next(), 0.4)
+        d.add("mostrar resposta", lambda: d.win.get_visible_dialog()._reveal(), 0.5)
+        d.add("captura flashcards", lambda: d.shot("flashcards"), 0.2)
+        d.add("avaliar cartão", lambda: d.win.get_visible_dialog()._rate(3), 0.2)
+        d.add("fechar treino", lambda: d.win.get_visible_dialog().close(), 0.4)
+        d.add("voltar ao player", lambda: d.win.close_now_playing(), 0.3)
+        if ARGS.flashcards:
+            d.run()
+            return
     d.add("abrir NerdCast", lambda: d.win.open_podcast(NERDCAST), wait * 1.6)
     d.add("tocar último", d.cue_latest, 1.0)
     d.add("captura detalhe", lambda: d.shot("podcast"), 0.3)

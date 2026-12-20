@@ -22,8 +22,9 @@ from .. import config
 from ..models import Episode, Podcast, StudyNote, TranscriptSegment, TranscriptWord, itunes_podcast_id
 from ..utils import tasks
 from . import seed_data
+from .review import ensure_review_cards
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS podcasts (
@@ -150,6 +151,34 @@ CREATE TABLE IF NOT EXISTS study_notes (
     created_at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_study_notes_episode ON study_notes(episode_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_study_notes_saved ON study_notes(created_at DESC, id) WHERE saved = 1;
+
+-- A replacement card must never reuse the id of a question still on screen.
+CREATE TABLE IF NOT EXISTS review_cards (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id TEXT NOT NULL REFERENCES study_notes(id) ON DELETE CASCADE,
+    front   TEXT NOT NULL,
+    back    TEXT NOT NULL,
+    tip     TEXT NOT NULL DEFAULT '',
+    ai      INTEGER NOT NULL DEFAULT 0,
+    reps    INTEGER NOT NULL DEFAULT 0,
+    due     INTEGER NOT NULL DEFAULT 0,
+    step    INTEGER NOT NULL DEFAULT 0,
+    days    INTEGER NOT NULL DEFAULT 0,
+    ease    INTEGER NOT NULL DEFAULT 250,
+    UNIQUE (note_id, front)
+);
+CREATE INDEX IF NOT EXISTS idx_review_due ON review_cards(due) WHERE due >= 1;
+CREATE INDEX IF NOT EXISTS idx_review_new ON review_cards(ai DESC, id) WHERE due = 0;
+
+CREATE TABLE IF NOT EXISTS review_log (
+    card_id  INTEGER NOT NULL REFERENCES review_cards(id) ON DELETE CASCADE,
+    rated_at INTEGER NOT NULL,
+    rating   INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 4),
+    was_new  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_review_log_time ON review_log(rated_at);
+CREATE INDEX IF NOT EXISTS idx_review_log_card ON review_log(card_id);
 """
 
 _EPISODE_SELECT = """
@@ -282,9 +311,9 @@ class Database(GObject.Object):
             self._conn.close()
 
     @contextmanager
-    def _tx(self) -> Iterator[sqlite3.Connection]:
+    def _tx(self, *, immediate: bool = False) -> Iterator[sqlite3.Connection]:
         with self._lock:
-            self._conn.execute("BEGIN")
+            self._conn.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
             try:
                 yield self._conn
             except BaseException:
@@ -328,7 +357,13 @@ class Database(GObject.Object):
                 self._conn.execute(
                     "ALTER TABLE transcript_segments ADD COLUMN translation_parts_json "
                     "TEXT NOT NULL DEFAULT ''")
-            self._conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        if version <= SCHEMA_VERSION:
+            # Older releases can still save notes after an upgrade. Check just
+            # the saved index and materialize only missing cards on reopen.
+            with self._tx(immediate=True) as conn:
+                ensure_review_cards(conn)
+                if version < SCHEMA_VERSION:
+                    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _seed(self) -> None:
         applied = int(self.get_setting("seed_version", 0))
@@ -995,8 +1030,10 @@ class Database(GObject.Object):
 
     def get_study_note(self, note_id: str) -> StudyNote | None:
         row = self._one("SELECT * FROM study_notes WHERE id = ?", (note_id,))
-        if row is None:
-            return None
+        return self._study_note(row) if row else None
+
+    @staticmethod
+    def _study_note(row: sqlite3.Row) -> StudyNote:
         return StudyNote(
             id=row["id"],
             episode_id=row["episode_id"],
@@ -1010,21 +1047,24 @@ class Database(GObject.Object):
         )
 
     def save_study_note(self, note: StudyNote) -> None:
-        self._exec(
-            """INSERT INTO study_notes
-                   (id, episode_id, start_time, end_time, text, translation, explanation,
-                    saved, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(id) DO UPDATE SET
-                   translation = CASE WHEN excluded.translation != '' THEN excluded.translation
-                                      ELSE study_notes.translation END,
-                   explanation = CASE WHEN excluded.explanation != '' THEN excluded.explanation
-                                      ELSE study_notes.explanation END,
-                   saved = excluded.saved""",
-            (note.id, note.episode_id, round(note.start, 3), round(note.end, 3),
-             note.text, note.translation, note.explanation, int(note.saved),
-             note.created_at or _now()),
-        )
+        with self._tx() as conn:
+            conn.execute(
+                """INSERT INTO study_notes
+                       (id, episode_id, start_time, end_time, text, translation, explanation,
+                        saved, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(id) DO UPDATE SET
+                       translation = CASE WHEN excluded.translation != '' THEN excluded.translation
+                                          ELSE study_notes.translation END,
+                       explanation = CASE WHEN excluded.explanation != '' THEN excluded.explanation
+                                          ELSE study_notes.explanation END,
+                       saved = excluded.saved""",
+                (note.id, note.episode_id, round(note.start, 3), round(note.end, 3),
+                 note.text, note.translation, note.explanation, int(note.saved),
+                 note.created_at or _now()),
+            )
+            if note.saved:
+                ensure_review_cards(conn, note.id)
         self._emit("study-notes-changed")
 
     def list_saved_study_notes(self, episode_id: str | None = None,
@@ -1040,20 +1080,7 @@ class Database(GObject.Object):
                 "SELECT * FROM study_notes WHERE saved = 1 ORDER BY created_at DESC LIMIT ?",
                 (limit,),
             )
-        return [
-            StudyNote(
-                id=r["id"],
-                episode_id=r["episode_id"],
-                text=r["text"],
-                start=float(r["start_time"]),
-                end=float(r["end_time"]),
-                translation=r["translation"],
-                explanation=r["explanation"],
-                saved=True,
-                created_at=int(r["created_at"]),
-            )
-            for r in rows
-        ]
+        return [self._study_note(row) for row in rows]
 
     def delete_study_note(self, note_id: str) -> None:
         self._exec("UPDATE study_notes SET saved = 0 WHERE id = ?", (note_id,))

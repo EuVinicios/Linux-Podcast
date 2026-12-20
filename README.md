@@ -37,6 +37,8 @@ Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
   busque palavras e repita frases. Com sua própria chave do OpenRouter, você também pode
   gerar transcrições ao vivo, ver traduções frase a frase e salvar expressões no caderno
   de estudos. O OpenRouter pode cobrar pelo uso.
+- **Flashcards**: revise expressões de todos os episódios com o trecho em que você as ouviu.
+  A repetição espaçada funciona no computador, sem precisar de IA para revisar.
 - **Página do programa**: cabeçalho imersivo, botão que continua o episódio em andamento,
   descrição com “Ver mais”, filtros Todos / Não ouvidos / Baixados e ordem dos episódios.
 - **Player sempre à mão**: −15 s / +30 s, velocidade de 0,5× a 2,5× **sem alterar o tom da voz**,
@@ -64,8 +66,29 @@ idioma do sistema quando há uma tradução disponível e usa português do Bras
 casos. Para escolher, abra **Preferências → Geral → Idioma da interface** e reabra o app.
 
 O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/Linux-Podcast/#guia-ia),
+[treinar com flashcards](https://euvinicios.github.io/Linux-Podcast/#guia-flashcards),
 [sincronizar seus podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-sync) e
 [adicionar um podcast pelo feed RSS](https://euvinicios.github.io/Linux-Podcast/#guia-rss).
+
+### Treinar com flashcards · 0.9.0
+
+Na transcrição, abra o dicionário de uma frase e escolha **Salvar no caderno**. O PodFlow cria
+cartões localmente a partir das notas antigas e novas, com as traduções e explicações disponíveis.
+
+1. No menu principal ou no **Caderno de estudos** da transcrição, escolha **Treinar com flashcards**.
+2. Ajuste o limite de cartões novos por dia (**1 a 30**, com **5** por padrão) e clique em
+   **Começar treino**. As revisões vêm primeiro e não contam para o limite.
+3. Tente lembrar o significado e clique em **Mostrar resposta**. Escolha **De novo**, **Difícil**,
+   **Bom** ou **Fácil** para ajustar o intervalo até a próxima revisão daquele cartão.
+
+<img src="data/screenshots/flashcards-light.png" width="640" alt="Revisão de uma expressão no contexto do episódio">
+
+Duas opções usam sua própria chave do OpenRouter e podem gerar custos:
+
+- **Criar com IA** envia apenas os trechos de até 5 notas por vez, antes da primeira revisão,
+  para identificar palavras ou expressões e explicar o que significam naquele contexto.
+- **Sugerir rotina** envia apenas as contagens do treino, sem o texto das notas. Você decide
+  se quer aplicar o limite sugerido.
 
 ## Instalação
 
@@ -138,6 +161,8 @@ sudo make install         # opcional: instala em /usr/local
 | Mostrar A Seguir | <kbd>Ctrl</kbd>+<kbd>U</kbd> |
 | Buscar | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
 | Atualizar | <kbd>Ctrl</kbd>+<kbd>R</kbd> |
+| Mostrar a resposta durante o treino | <kbd>Espaço</kbd> |
+| Avaliar o cartão: De novo / Difícil / Bom / Fácil | <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd> |
 | Todos os atalhos | <kbd>Ctrl</kbd>+<kbd>?</kbd> |
 
 ## Desenvolvimento
@@ -145,9 +170,9 @@ sudo make install         # opcional: instala em /usr/local
 ```text
 src/
 ├── main.py, window.py        # Adw.Application, janela, navegação e breakpoints
-├── api/                      # Apple charts, iTunes Search/Lookup, parser RSS, cliente gPodder
+├── api/                      # Apple charts, iTunes Search/Lookup, parser RSS, gPodder, OpenRouter
 ├── core/                     # SQLite, GStreamer (playbin3 + scaletempo), fila, MPRIS, downloads,
-│                             # sincronização (SyncManager) e chaveiro (libsecret)
+│                             # sincronização (SyncManager), chaveiro (libsecret), transcrição e revisões
 ├── ui/                       # barra lateral (AdwSidebar), telas, componentes e style.css
 └── utils/                    # cache de capas, formatação pt-BR, cores, tarefas em segundo plano
 tests/                        # unittest: parsers, banco, áudio, MPRIS, sync (servidor falso) e interface
@@ -213,7 +238,7 @@ ative em **Settings → Pages → Source: GitHub Actions**. Para ver localmente:
 | Detalhes, episódios e busca | `itunes.apple.com/lookup` e `itunes.apple.com/search` |
 | Histórico completo e notas | o feed RSS de cada podcast |
 | Transcrições oficiais | arquivos indicados pelo feed RSS com `podcast:transcript` |
-| Transcrição ao vivo e modo estudo com IA (opcionais) | OpenRouter |
+| Transcrição ao vivo, tradução, explicações, criação de cartões e sugestão de rotina com IA (opcionais) | OpenRouter |
 
 Notas técnicas (verificadas em outubro de 2026):
 
@@ -240,9 +265,11 @@ seus respectivos produtores e são exibidos a partir dos feeds públicos.
 <summary><b>English</b></summary>
 
 PodFlow is a native GNOME podcast player with Brazilian charts, an Up Next queue, offline downloads,
-playback speed controls, and transcripts from compatible RSS feeds. You can also use your own
-OpenRouter API key for live transcription and phrase-by-phrase translations. The interface is in
-Brazilian Portuguese.
+playback speed controls, and transcripts from compatible RSS feeds. Review your study notes with
+[flashcards](https://euvinicios.github.io/Linux-Podcast/guide.html#flashcards) and local spaced
+repetition. Optional live transcription, translations, AI-generated cards, and routine suggestions
+use your own OpenRouter API key and may incur charges. The interface is available in Brazilian
+Portuguese, English, and Spanish.
 
 Followed shows and episode progress can optionally be synced with gpodder.net, Nextcloud
 (GPodder Sync) or any gPodder-compatible server, so it plays along with AntennaPod and Kasts.
