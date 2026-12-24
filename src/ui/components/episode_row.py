@@ -35,18 +35,35 @@ class WaveformIndicator(Gtk.Widget):
     def __init__(self):
         super().__init__(css_classes=["waveform"], valign=Gtk.Align.CENTER)
         self._tick = 0
+        self._running = False
+        self.connect("map", lambda *_: self._sync_tick())
+        self.connect("unmap", lambda *_: self._sync_tick())
 
     def do_measure(self, orientation: Gtk.Orientation, _for_size: int):
         size = 13 if orientation == Gtk.Orientation.HORIZONTAL else 12
         return size, size, -1, -1
 
     def set_running(self, running: bool) -> None:
+        if self._running != running:
+            self._running = running
+            self._sync_tick()
+
+    def _sync_tick(self) -> None:
+        running = (self._running and self.get_mapped()
+                   and self.get_settings().get_property("gtk-enable-animations"))
         if running and not self._tick:
-            self._tick = self.add_tick_callback(lambda *_: self.queue_draw() or True)
+            # Keep a 13-point visualizer from redrawing at 120 Hz on ProMotion.
+            self._tick = GLib.timeout_add(33, self._redraw)
         elif not running and self._tick:
-            self.remove_tick_callback(self._tick)
+            GLib.source_remove(self._tick)
             self._tick = 0
         self.queue_draw()
+
+    def _redraw(self) -> bool:
+        window = self.get_root()
+        if isinstance(window, Gtk.Window) and window.is_active():
+            self.queue_draw()
+        return GLib.SOURCE_CONTINUE
 
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         width, height = self.get_width(), self.get_height()

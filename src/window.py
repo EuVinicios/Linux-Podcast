@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
@@ -20,6 +21,18 @@ from .ui.views.podcast_detail import PodcastDetailPage
 from .ui.views.search_view import SearchView
 
 
+MACOS = sys.platform == "darwin"
+
+
+def initial_size(width, height, monitor=None):
+    """Window sizes are logical points, including on Retina displays."""
+    if monitor is not None:
+        bounds = monitor.get_geometry()
+        width = min(width, bounds.width - 48)
+        height = min(height, bounds.height - 96)
+    return max(360, int(width)), max(480, int(height))
+
+
 class PodFlowWindow(Adw.ApplicationWindow):
     __gtype_name__ = "PodFlowWindow"
 
@@ -27,7 +40,11 @@ class PodFlowWindow(Adw.ApplicationWindow):
         super().__init__(application=app, title="PodFlow")
         self.app = app
         width, height = app.db.get_setting("window_size", [1280, 840])
-        self.set_default_size(max(360, int(width)), max(480, int(height)))
+        monitor = None
+        if MACOS:
+            self.add_css_class("macos")
+            monitor = self.get_display().get_monitors().get_item(0)
+        self.set_default_size(*initial_size(width, height, monitor))
         self.set_size_request(360, 480)
         if app.db.get_setting("window_maximized", False):
             self.maximize()
@@ -73,20 +90,33 @@ class PodFlowWindow(Adw.ApplicationWindow):
         self.sidebar = NavigationSidebar(self.show_section)
         sidebar_toolbar = Adw.ToolbarView()
         self.sidebar_header = Adw.HeaderBar()
-        self.sidebar_title = Adw.WindowTitle(title="PodFlow")
+        # On macOS the native traffic lights take up the leading 79 points.
+        # Keep both actions together opposite them and avoid WindowTitle's
+        # internal margins, which would truncate the brand even at 1152 pt.
+        self.sidebar_title = (Gtk.Label(label="PodFlow", css_classes=["podflow-brand"])
+                              if MACOS else Adw.WindowTitle(title="PodFlow"))
         self.sidebar_header.set_title_widget(self.sidebar_title)
 
         self.toggle_sidebar_btn = Gtk.Button(icon_name="sidebar-show-symbolic",
                                              tooltip_text=_("Ocultar menu lateral (Ctrl+B)"),
                                              css_classes=["flat"],
                                              action_name="win.toggle-sidebar")
-        self.sidebar_header.pack_start(self.toggle_sidebar_btn)
+        if not MACOS:
+            self.sidebar_header.pack_start(self.toggle_sidebar_btn)
 
         self.sidebar_menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", primary=True,
                                                tooltip_text=_("Menu principal"))
         self.sidebar_menu_btn.set_menu_model(self._primary_menu())
         self.sidebar_header.pack_end(self.sidebar_menu_btn)
+        if MACOS:
+            self.sidebar_header.pack_end(self.toggle_sidebar_btn)
         sidebar_toolbar.add_top_bar(self.sidebar_header)
+        if MACOS:
+            self.rail_expand = Gtk.Button(icon_name="sidebar-show-symbolic",
+                                          tooltip_text=_("Mostrar menu lateral (Ctrl+B)").replace("Ctrl+", "⌘"),
+                                          css_classes=["flat"], halign=Gtk.Align.CENTER,
+                                          action_name="win.toggle-sidebar", visible=False)
+            sidebar_toolbar.add_top_bar(self.rail_expand)
 
         self.sidebar_bottom_menu = Gtk.MenuButton(icon_name="open-menu-symbolic",
                                                   tooltip_text=_("Menu principal"),
@@ -101,7 +131,15 @@ class PodFlowWindow(Adw.ApplicationWindow):
         bottom_box.append(self.account_button)
         sidebar_toolbar.add_bottom_bar(bottom_box)
 
-        sidebar_toolbar.set_content(self.sidebar.widget)
+        if MACOS:
+            height_bin = Adw.BreakpointBin(child=self.sidebar.widget, width_request=56, height_request=96)
+            short = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-height: 570px"))
+            short.connect("apply", lambda *_: self.sidebar.widget.add_css_class("short-sidebar"))
+            short.connect("unapply", lambda *_: self.sidebar.widget.remove_css_class("short-sidebar"))
+            height_bin.add_breakpoint(short)
+            sidebar_toolbar.set_content(height_bin)
+        else:
+            sidebar_toolbar.set_content(self.sidebar.widget)
         sidebar_page = Adw.NavigationPage(title="PodFlow", tag="sidebar", child=sidebar_toolbar)
 
         self.content_nav = Adw.NavigationView()
@@ -109,6 +147,11 @@ class PodFlowWindow(Adw.ApplicationWindow):
 
         self.split = Adw.NavigationSplitView(min_sidebar_width=220, max_sidebar_width=280,
                                              sidebar_width_fraction=0.22)
+        if MACOS:
+            self.split.set_sidebar_width_unit(Adw.LengthUnit.PX)
+            self.split.set_min_sidebar_width(260)
+            self.split.set_max_sidebar_width(288)
+            self.toggle_sidebar_btn.set_tooltip_text(_("Ocultar menu lateral (Ctrl+B)").replace("Ctrl+", "⌘"))
         self.split.set_sidebar(sidebar_page)
         self.split.set_content(content_page)
 
@@ -162,23 +205,30 @@ class PodFlowWindow(Adw.ApplicationWindow):
         return menu
 
     def _install_breakpoints(self) -> None:
-        medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 860sp"))
+        # macOS maps sp to a fraction of a point. The player, artwork and
+        # native controls are measured in logical pixels, so use those here.
+        medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(
+            "max-width: 920px" if MACOS else "max-width: 860sp"))
         medium.add_setter(self.split, "collapsed", True)
         medium.add_setter(self.queue_split, "collapsed", True)
         medium.add_setter(self.player_bar, "condensed", True)
-        medium.connect("unapply", lambda *_: self._on_breakpoint_unapply())
-        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(
+            "max-width: 660px" if MACOS else "max-width: 600sp"))
         narrow.add_setter(self.split, "collapsed", True)
         narrow.add_setter(self.queue_split, "collapsed", True)
         narrow.add_setter(self.player_bar, "compact", True)
         narrow.connect("apply", lambda *_: self._set_compact(True))
         narrow.connect("unapply", lambda *_: self._set_compact(False))
+        self.split.connect("notify::collapsed", lambda *_: self._layout_sidebar())
+        if MACOS:
+            self.split.connect("notify::collapsed",
+                               lambda *_: self.now_playing.set_compact(self.split.get_collapsed()))
         self.add_breakpoint(medium)
         self.add_breakpoint(narrow)
 
     def _set_compact(self, compact: bool) -> None:
         self._compact = compact
-        self.now_playing.set_compact(compact)
+        self.now_playing.set_compact(compact or (MACOS and self.split.get_collapsed()))
         if compact:
             self.add_css_class("compact")
         else:
@@ -233,19 +283,28 @@ class PodFlowWindow(Adw.ApplicationWindow):
 
     def set_sidebar_icon_only(self, icon_only: bool) -> None:
         self._sidebar_icon_only = icon_only
+        self._layout_sidebar()
+        self.app.db.set_setting("sidebar_icon_only", icon_only)
+
+    def _layout_sidebar(self) -> None:
+        # When navigation occupies the entire window it must always have labels.
+        icon_only = self._sidebar_icon_only and not self.split.get_collapsed()
+        if MACOS:
+            self.rail_expand.set_visible(icon_only)
+            self.toggle_sidebar_btn.set_visible(not icon_only)
         self.sidebar.set_collapsed(icon_only)
         self.account_button.set_compact(icon_only)
         if icon_only:
-            self.split.set_min_sidebar_width(56)
-            self.split.set_max_sidebar_width(56)
+            self.split.set_min_sidebar_width(96 if MACOS else 56)
+            self.split.set_max_sidebar_width(96 if MACOS else 56)
             self.split.set_sidebar_width_fraction(0.0)
             self.sidebar_title.set_visible(False)
             self.sidebar_menu_btn.set_visible(False)
             self.sidebar_bottom_menu.set_visible(True)
             self.toggle_sidebar_btn.set_tooltip_text(_("Mostrar menu lateral (Ctrl+B)"))
         else:
-            self.split.set_min_sidebar_width(220)
-            self.split.set_max_sidebar_width(280)
+            self.split.set_min_sidebar_width(260 if MACOS else 220)
+            self.split.set_max_sidebar_width(288 if MACOS else 280)
             self.split.set_sidebar_width_fraction(0.22)
             self.sidebar_title.set_visible(True)
             self.sidebar_menu_btn.set_visible(True)
@@ -253,11 +312,9 @@ class PodFlowWindow(Adw.ApplicationWindow):
             self.toggle_sidebar_btn.set_tooltip_text(_("Ocultar menu lateral (Ctrl+B)"))
         self.sidebar_menu_btn.set_menu_model(self._primary_menu())
         self.sidebar_bottom_menu.set_menu_model(self._primary_menu())
-        self.app.db.set_setting("sidebar_icon_only", icon_only)
-
-    def _on_breakpoint_unapply(self) -> None:
-        if self._sidebar_icon_only:
-            self.set_sidebar_icon_only(True)
+        if MACOS:
+            self.toggle_sidebar_btn.set_tooltip_text(
+                self.toggle_sidebar_btn.get_tooltip_text().replace("Ctrl+", "⌘"))
 
     def _on_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
         if self.get_visible_dialog() is not None:

@@ -41,6 +41,7 @@ class CoverImage(Gtk.Widget):
                            "cover-md" if self._radius <= 12 else "cover-lg")
         self.set_accessible_role(Gtk.AccessibleRole.IMG)
         self.connect("notify::scale-factor", lambda *_: self._request())
+        self.connect("map", lambda *_: self._request())
 
     @staticmethod
     def _default_radius(size: int) -> int:
@@ -67,6 +68,7 @@ class CoverImage(Gtk.Widget):
         self.update_property([Gtk.AccessibleProperty.LABEL], [title or ""])
         if url == self._url and self._texture is not None:
             return
+        self._token += 1
         self._url = url
         self._texture = None
         self._requested = 0
@@ -74,10 +76,12 @@ class CoverImage(Gtk.Widget):
         self._request()
 
     def _request(self) -> None:
-        if not self._url:
+        # Wait for the widget to inherit its actual screen scale. In particular
+        # avoid downloading both 1x and 2x artwork on first presentation.
+        if not self._url or not self.get_mapped():
             return
         pixels = self._size * max(1, self.get_scale_factor())
-        if self._texture is not None and pixels <= self._requested:
+        if pixels <= self._requested:
             return
         self._requested = pixels
         self._token += 1
@@ -93,9 +97,12 @@ class CoverImage(Gtk.Widget):
         app.images.load(self._url, pixels, lambda texture: self._on_texture(token, texture))
 
     def _on_texture(self, token: int, texture: Gdk.Texture | None) -> None:
-        if token == self._token and texture is not None:
-            self._texture = texture
-            self.queue_draw()
+        if token == self._token:
+            if texture is None:
+                self._requested = 0
+            else:
+                self._texture = texture
+                self.queue_draw()
 
     def do_measure(self, orientation, for_size):
         return self._size, self._size, -1, -1

@@ -286,8 +286,11 @@ class PlayerBar(Gtk.Box):
         if abs(self.adjustment.get_upper() - upper) > 0.5:
             self.adjustment.set_upper(upper)
         self.adjustment.set_value(position)
-        self.elapsed.set_text(format_clock(position))
-        self.remaining.set_text(format_remaining(position, duration))
+        elapsed, remaining = format_clock(position), format_remaining(position, duration)
+        if self.elapsed.get_text() != elapsed:
+            self.elapsed.set_text(elapsed)
+        if self.remaining.get_text() != remaining:
+            self.remaining.set_text(remaining)
 
     # -- UI → playback -----------------------------------------------------------------
 

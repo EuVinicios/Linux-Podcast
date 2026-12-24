@@ -164,3 +164,12 @@ class StudyLibraryTests(unittest.TestCase):
     def test_anki_does_not_repeat_phrase_as_context(self):
         self.save()
         self.assertEqual(anki_tsv(self.library.cards()).splitlines()[2:], ["Phrase\tTradução"])
+
+    def test_practice_difficult_uses_latest_rating(self):
+        self.save()
+        self.assertEqual(self.library.cards(status="difficult"), [])
+        self.deck.rate(self.deck.next_card(), 2)
+        self.assertEqual(self.library.browse(cards=True, status="difficult").total, 1)
+        self.now.return_value += 600
+        self.deck.rate(self.deck.next_card(), 3)
+        self.assertEqual(self.library.cards(status="difficult"), [])

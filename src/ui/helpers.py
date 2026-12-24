@@ -77,6 +77,22 @@ def scrolled_page(content: Gtk.Widget, maximum: int = 1400) -> Gtk.ScrolledWindo
                               vexpand=True)
 
 
+def reveal_after_layout(scroll: Gtk.ScrolledWindow, target: Gtk.Widget) -> None:
+    """Reveal a result once allocated. A CSS-padded box has bounds even before layout."""
+    def reveal(widget, _clock):
+        if not widget.get_height():
+            return GLib.SOURCE_CONTINUE
+        ok, bounds = widget.compute_bounds(scroll)
+        if ok:
+            adj = scroll.get_vadjustment()
+            top = adj.get_value() + bounds.get_y()
+            bottom = top + bounds.get_height()
+            adj.set_value(max(0, min(top - 8, bottom + 16 - adj.get_page_size())))
+        return GLib.SOURCE_REMOVE
+
+    target.add_tick_callback(reveal)
+
+
 def section_header(title: str, subtitle: str | None = None,
                    on_activate: Callable[[], None] | None = None,
                    action_name: str | None = None) -> Gtk.Box:

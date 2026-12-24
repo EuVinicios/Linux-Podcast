@@ -95,9 +95,9 @@ class Shelf(Gtk.Box):
         maximum = adjustment.get_upper() - adjustment.get_page_size()
         target = min(max(0.0, adjustment.get_value() + direction * page), maximum)
         if self._animation is not None:
-            self._animation.skip()
+            self._animation.pause()
         target_obj = Adw.PropertyAnimationTarget.new(adjustment, "value")
-        self._animation = Adw.TimedAnimation.new(self, adjustment.get_value(), target, 450,
+        self._animation = Adw.TimedAnimation.new(self, adjustment.get_value(), target, 285,
                                                  target_obj)
         self._animation.set_easing(Adw.Easing.EASE_OUT_CUBIC)
         self._animation.play()

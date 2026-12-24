@@ -156,8 +156,10 @@ class SyncPage(Adw.PreferencesPage):
         self.status_row.add_suffix(self.sync_button)
         status.add(self.status_row)
 
+        paired = bool(account.get("tailnet"))
         auto = Adw.SwitchRow(title=_("Sincronizar automaticamente"),
-                             subtitle=_("A cada 30 minutos e sempre que algo mudar"),
+                             subtitle=(_("A cada 2 minutos pelo Tailscale") if paired else
+                                       _("A cada 30 minutos e sempre que algo mudar")),
                              active=self.sync.auto_sync)
         auto.connect("notify::active", lambda r, _p: setattr(self.sync, "auto_sync",
                                                               r.get_active()))
@@ -176,8 +178,12 @@ class SyncPage(Adw.PreferencesPage):
             warning.add(row)
             self._add(warning)
 
+        shares_library = paired or self.sync.db._one(
+            "SELECT 1 FROM sqlite_master WHERE name='peer_state'")
         what = Adw.PreferencesGroup(
-            description=_("São sincronizados os programas seguidos e o progresso de cada "
+            description=_("O Tailscale também sincroniza caderno, flashcards, revisões, "
+                          "transcrições, fila, salvos, preferências e downloads concluídos.")
+            if shares_library else _("São sincronizados os programas seguidos e o progresso de cada "
                           "episódio. Downloads, a fila A Seguir e as preferências ficam só "
                           "neste computador."))
         self._add(what)

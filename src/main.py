@@ -80,8 +80,13 @@ class PodFlowApplication(Adw.Application):
         self.sync = SyncManager(self.db, self.library, self.playback)
         self.ai = AIManager(self.db)
         self.transcription = TranscriptionManager(self.db, self.ai, self.playback)
-        self.mpris = MprisService(self.playback, self.db, self.images, app=self)
-        self.mpris.start()
+        if sys.platform == "darwin":
+            if "_podflow" in sys.modules:
+                from .core.macos import connect_media
+                connect_media(self.playback, sys.modules["_podflow"])
+        else:
+            self.mpris = MprisService(self.playback, self.db, self.images, app=self)
+            self.mpris.start()
         apply_color_scheme(self.db.get_setting("color_scheme", "system"))
         apply_accent(self.db.get_setting("accent", "brand"))
 
@@ -109,7 +114,7 @@ class PodFlowApplication(Adw.Application):
         self.window.present()
 
     def _initial_refresh(self) -> bool:
-        self.library.refresh_subscriptions(force=True)
+        self.library.refresh_subscriptions(force=False)
         return GLib.SOURCE_REMOVE
 
     def _periodic_refresh(self) -> bool:
@@ -218,6 +223,8 @@ class PodFlowApplication(Adw.Application):
             "window.close": ["<Control>w"],
         }
         for action_name, keys in accels.items():
+            if sys.platform == "darwin":
+                keys = [k.replace("<Control>", "<Meta>") for k in keys] + keys
             self.set_accels_for_action(action_name, keys)
 
     def _on_episode_action(self, _action, value: GLib.Variant, callback) -> None:
@@ -292,6 +299,9 @@ class PodFlowApplication(Adw.Application):
         window = self.get_active_window()
         if window is not None and window.is_active():
             self._toast(_("Download concluído: {title}").format(title=episode.title))
+            return
+        if sys.platform == "darwin" and "_podflow" in sys.modules:
+            sys.modules["_podflow"].notify(_("Download concluído"), episode.title)
             return
         notification = Gio.Notification.new(_("Download concluído"))
         notification.set_body(episode.title)

@@ -157,3 +157,8 @@ class ReviewAITests(unittest.TestCase):
         self.call(self.manager.generate_flashcards, [], error=True)
         self.request.assert_not_called()
         self.ai.record_usage.assert_not_called()
+
+    def test_multiline_plan_with_local_time(self):
+        self.respond({"limit": 4, "suggestion": "Às 07h30,\nestude por 10 minutos."})
+        self.assertEqual(self.call(self.manager.suggest_routine, STATS),
+                         (4, "Às 07h30, estude por 10 minutos."))

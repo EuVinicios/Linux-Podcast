@@ -60,6 +60,16 @@ validate:
 
 install:
 	install -d "$(DESTDIR)$(PKGDATADIR)/podflow"
+	@if [ -z "$(DESTDIR)" ] && [ "$(PREFIX)" = "$$HOME/.local" ]; then \
+	    set -e; touch "$(PKGDATADIR)/.installing"; \
+	    native="$(PKGDATADIR)/podflow/_macos"; \
+	    install -d "$$native"; \
+	    for file in PodFlow.m build.sh host.py updates.py formulae.txt; do \
+	        install -m644 "build-aux/macos/$$file" "$$native/"; \
+	    done; \
+	    install -m644 data/icons/hicolor/scalable/apps/$(APP_ID).svg "$$native/app.svg"; \
+	    install -m644 data/icons/hicolor/symbolic/apps/$(APP_ID)-symbolic.svg "$$native/symbolic.svg"; \
+	fi
 	cp -R src/. "$(DESTDIR)$(PKGDATADIR)/podflow/"
 	find "$(DESTDIR)$(PKGDATADIR)" -name __pycache__ -prune -exec rm -rf {} +
 	install -d "$(DESTDIR)$(BINDIR)"
@@ -72,6 +82,9 @@ install:
 		"$(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/$(APP_ID).svg"
 	install -Dm644 data/icons/hicolor/symbolic/apps/$(APP_ID)-symbolic.svg \
 		"$(DESTDIR)$(DATADIR)/icons/hicolor/symbolic/apps/$(APP_ID)-symbolic.svg"
+	@if [ -z "$(DESTDIR)" ] && [ "$(PREFIX)" = "$$HOME/.local" ]; then \
+	    unlink "$(PKGDATADIR)/.installing" && touch "$(PKGDATADIR)/.installed"; \
+	fi
 
 uninstall:
 	rm -rf "$(DESTDIR)$(PKGDATADIR)"

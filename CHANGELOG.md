@@ -4,6 +4,23 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.11.0] - 2026-12-21
+
+- Os cartões aproveitam o espaço da janela e mantêm o progresso e as opções de resposta à vista.
+- Ouça palavras e frases em inglês no treino ou na lista de cartões. A pronúncia funciona localmente com uma voz instalada.
+- O filtro **Para reforçar** reúne os cartões avaliados pela última vez como **De novo** ou **Difícil**.
+- A aba **Rotina** mostra o andamento do pedido, a sugestão salva, a comparação com o limite atual e eventuais falhas.
+
+## [0.10.2] - 2026-12-21
+
+- O Mac recompila o executável quando necessário e verifica diariamente as dependências do PodFlow no Homebrew. A manutenção aguarda o fechamento do app e preserva o acesso ao Chaves.
+
+## [0.10.1] - 2026-12-21
+
+- No Mac, a barra lateral acomoda os controles nativos e se adapta à altura da janela. O reprodutor usa o modo compacto em janelas menores.
+- As capas levam em conta a escala da tela antes do primeiro carregamento. O indicador de reprodução reduz o número de redesenhos.
+- A instalação pessoal pareada pode enviar automaticamente novas versões do Linux ao Mac pelo Tailscale. O Mac valida o pacote antes de ativá-lo na próxima abertura.
+
 ## [0.10.0] - 2026-12-20
 
 ### Adicionado

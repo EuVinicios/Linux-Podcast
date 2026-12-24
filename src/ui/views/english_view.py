@@ -12,7 +12,7 @@ from ...core.study_library import StudyLibrary, anki_tsv
 from ...i18n import _, ngettext
 from ...utils import tasks
 from ...utils.time_format import WEEKDAYS, format_clock, format_date
-from ..helpers import clear, label, page_box, scrolled_page, status_page
+from ..helpers import clear, label, page_box, reveal_after_layout, scrolled_page, status_page
 from .base import ViewPage
 
 
@@ -43,10 +43,11 @@ class EnglishView(ViewPage):
         self._loaded = 0
         self._podcasts = []
         self._filters_updating = False
-        self._status = ("", "due", "new", "scheduled")
+        self._status = ("", "due", "new", "scheduled", "difficult")
         self.content = page_box(20)
         self.content.set_valign(Gtk.Align.START)
-        self.set_body(scrolled_page(self.content, maximum=1140))
+        self.scroll = scrolled_page(self.content, maximum=1140)
+        self.set_body(self.scroll)
         self.dashboard = Gtk.Box(spacing=16, homogeneous=True)
         self.content.append(self.dashboard)
         self.tabs = Adw.ToggleGroup(css_classes=["round"], homogeneous=True, can_shrink=True)
@@ -69,7 +70,7 @@ class EnglishView(ViewPage):
         self.selectors = Gtk.Box(spacing=8)
         self.podcast = Gtk.DropDown(tooltip_text=_("Filtrar por podcast"), enable_search=True)
         self.state = Gtk.DropDown(model=Gtk.StringList.new([
-            _("Todos os cartões"), _("A revisar"), _("Novos"), _("Agendados")]),
+            _("Todos os cartões"), _("A revisar"), _("Novos"), _("Agendados"), _("Para reforçar")]),
             tooltip_text=_("Filtrar por estado"))
         self.selectors.append(self.podcast)
         self.selectors.append(self.state)
@@ -121,6 +122,8 @@ class EnglishView(ViewPage):
         self.schedule_rebuild(50)
 
     def _unmap(self, *_):
+        if not self.dialog.get_mapped():
+            self.dialog.voice.stop()
         self._dirty = True
         if self._rebuild_source:
             GLib.source_remove(self._rebuild_source)
@@ -133,9 +136,14 @@ class EnglishView(ViewPage):
             self._timer = 0
 
     def _routine_changed(self, _routine, message):
-        if self.get_mapped() and not self.dialog.get_mapped() and message:
-            self.toast(message)
-        self.schedule_rebuild(30)
+        if self.get_mapped() and not self.dialog.get_mapped() and self.tabs.get_active_name() == "routine":
+            self._dashboard(self.dialog.deck.summary())
+            self._show_tab()
+            reveal_after_layout(self.scroll, self.options.get_last_child())
+        else:
+            if self.get_mapped() and not self.dialog.get_mapped() and message:
+                self.toast(message)
+            self.schedule_rebuild(30)
 
     def _limit_changed(self, *_):
         if self.dialog.get_mapped() or not self.get_mapped():
@@ -187,8 +195,12 @@ class EnglishView(ViewPage):
                 start.connect("clicked", lambda *_: self.dialog.start(self.window))
                 daily.append(start)
             else:
-                daily.append(label(_("Tudo em dia!") + "  ·  " + _due_time(stats.next_due),
-                                   ("heading",), wrap=True))
+                daily.append(label(_("Próxima revisão") + "  ·  " + _due_time(stats.next_due),
+                                   ("caption-heading",), wrap=True))
+                extra = Gtk.Button(label=_("Prática livre"), css_classes=["pill", "review-link"],
+                                   sensitive=not self.dialog.routine.busy)
+                extra.connect("clicked", lambda *_: self._practice(all_cards=True))
+                daily.append(extra)
         else:
             daily.append(label(_("Abra o dicionário na transcrição e escolha “Salvar no caderno”. "
                                  "As frases de todos os episódios ficam aqui."), wrap=True))
@@ -293,6 +305,8 @@ class EnglishView(ViewPage):
             status = label(meta, ("caption", "dim-label"), ellipsize=True, max_width_chars=20)
             status.set_tooltip_text(meta)
             row.add_suffix(status)
+        if card:
+            row.add_suffix(self.dialog.voice_button(front))
         if entry.card_count:
             practice = _button("podflow-cards-symbolic", _("Prática livre"), lambda: self._practice(entry))
             practice.add_css_class("accent")
@@ -322,6 +336,7 @@ class EnglishView(ViewPage):
         return row
 
     def _listen(self, note):
+        self.dialog.voice.stop()
         episode = self.app.db.get_episode(note.episode_id)
         if not episode or not (episode.audio_url or episode.is_downloaded):
             self.toast(_("Este episódio não tem áudio disponível"))
@@ -340,8 +355,10 @@ class EnglishView(ViewPage):
         self.app.db.delete_study_note(note.id)
         self.window.show_undo_toast(_("Anotação removida do caderno"), lambda: self.app.db.save_study_note(note))
 
-    def _practice(self, entry=None):
-        if entry is None:
+    def _practice(self, entry=None, all_cards=False):
+        if all_cards:
+            cards = self.library.cards()
+        elif entry is None:
             cards = self.library.cards(**self._filters())
         else:
             cards = [entry.card] if entry.card else self.library.cards(note_id=entry.note.id)

@@ -72,6 +72,9 @@ def _filtered(cards: bool, query: str, podcast_id: str, status: str,
         elif status in ("due", "scheduled"):
             conditions.append("c.due BETWEEN 1 AND :now" if status == "due" else "c.due > :now")
             params["now"] = review._now()
+        elif status == "difficult":
+            conditions.append("""(SELECT rating FROM review_log WHERE card_id=c.id
+                                   ORDER BY rated_at DESC, rowid DESC LIMIT 1) IN (1, 2)""")
         elif status:
             raise ValueError(f"Unknown card status: {status}")
     if podcast_id:

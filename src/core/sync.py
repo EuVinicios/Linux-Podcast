@@ -28,6 +28,7 @@ from ..api import gpodder, http
 from ..api.rss_parser import FeedError
 from ..i18n import _, ngettext
 from ..utils import tasks
+from . import tailnet
 from .secrets import FILE, KEYRING, CredentialStore
 
 log = logging.getLogger(__name__)
@@ -106,9 +107,13 @@ class SyncManager(GObject.Object):
         self.syncing = False
         self._password: str | None = None
         self._timer = 0
+        self._watch = 0
         self._pending = 0
         self._last_finished = 0.0
         self.db.sync_recording = self.account is not None
+        if (self.account or {}).get("tailnet"):
+            for signal in ("study-notes-changed", "queue-changed", "transcript-changed"):
+                db.connect(signal, lambda *_: self.schedule(15) if not self.syncing else None)
         db.connect("subscriptions-changed", lambda *_: self.schedule(20))
         db.connect("sync-actions-changed", lambda *_: self.schedule(120))
         library.connect("online-changed",
@@ -154,6 +159,8 @@ class SyncManager(GObject.Object):
             return ""
         if account["provider"] == gpodder.GPODDER_NET:
             return "gpodder.net"
+        if account.get("tailnet"):
+            return "gPodder · Tailscale · " + account["tailnet"].split("@")[-1]
         host = urllib.parse.urlparse(account["server"]).hostname or ""
         name = "Nextcloud" if account["provider"] == gpodder.NEXTCLOUD else _("Servidor gPodder")
         return f"{name} · {host}" if host else name
@@ -207,11 +214,14 @@ class SyncManager(GObject.Object):
     def start(self) -> None:
         """Begin automatic syncing (call once the window is up)."""
         if self._timer == 0:
-            self._timer = GLib.timeout_add_seconds(AUTO_INTERVAL, self._on_timer)
+            interval = 120 if (self.account or {}).get("tailnet") else AUTO_INTERVAL
+            self._timer = GLib.timeout_add_seconds(interval, self._on_timer)
+            if not config.OFFLINE:
+                self._watch = tailnet.watch(self.db)
         self.schedule(6)
 
     def stop(self) -> None:
-        for attr in ("_timer", "_pending"):
+        for attr in ("_timer", "_pending", "_watch"):
             source = getattr(self, attr)
             if source:
                 GLib.source_remove(source)
@@ -277,11 +287,15 @@ class SyncManager(GObject.Object):
         if not password:
             raise gpodder.AuthError(_("Entre novamente na conta para continuar sincronizando"))
         self._password = password
-        client = gpodder.make_client(account["provider"], account["server"], account["username"],
-                                     password, account["device_id"])
         summary = SyncSummary()
-        self._sync_subscriptions(client, summary)
-        self._sync_episodes(client, account["device_id"], current_id, summary)
+        with tailnet.connection(self.db, account.get("tailnet"), account["server"]) as server:
+            client = gpodder.make_client(account["provider"], server, account["username"],
+                                         password, account["device_id"])
+            if account.get("tailnet") and not self.db.get_setting("peer_registered", False):
+                client.login(self.device_caption())
+                self.db.set_setting("peer_registered", True)
+            self._sync_subscriptions(client, summary)
+            self._sync_episodes(client, account["device_id"], current_id, summary)
         return summary
 
     def _sync_subscriptions(self, client: gpodder.SyncClient, summary: SyncSummary) -> None:

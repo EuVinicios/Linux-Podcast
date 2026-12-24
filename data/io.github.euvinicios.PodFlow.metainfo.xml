@@ -189,6 +189,27 @@
   </screenshots>
 
   <releases>
+    <release version="0.11.0" date="2026-12-21">
+      <description>
+        <p>Responsive flashcards, offline English pronunciation, focused practice and clearer study plans.</p>
+        <p xml:lang="pt-BR">Flashcards adaptáveis, pronúncia em inglês offline, prática de reforço e sugestões de rotina mais claras.</p>
+        <p xml:lang="es">Tarjetas adaptables, pronunciación en inglés sin conexión, práctica de refuerzo y rutinas más claras.</p>
+      </description>
+    </release>
+    <release version="0.10.2" date="2026-12-21">
+      <description>
+        <p>Automatic updates for the native Mac app and its Homebrew dependencies.</p>
+        <p xml:lang="pt-BR">Atualizações automáticas do executável do Mac e das dependências do Homebrew.</p>
+        <p xml:lang="es">Actualizaciones automáticas del ejecutable de Mac y de sus dependencias de Homebrew.</p>
+      </description>
+    </release>
+    <release version="0.10.1" date="2026-12-21">
+      <description>
+        <p>Improved sidebar layout, artwork loading on high-resolution displays and playback animations.</p>
+        <p xml:lang="pt-BR">Ajustes na barra lateral, no carregamento de capas em telas de alta resolução e nas animações do reprodutor.</p>
+        <p xml:lang="es">Mejoras en la barra lateral, la carga de portadas en pantallas de alta resolución y las animaciones del reproductor.</p>
+      </description>
+    </release>
     <release version="0.10.0" date="2026-12-20">
       <description>
         <p>Open Study → English in the sidebar to see today’s reviews and your activity over the last 7 days. Select Listen from here in a note to hear the phrase in the episode.</p>

@@ -22,6 +22,7 @@ from . import colors
 log = logging.getLogger(__name__)
 
 SIZES = (100, 200, 300, 400, 600, 1000)
+MAX_TEXTURE_BYTES = 96 * 1024 * 1024  # estimated RGBA bytes in the LRU
 RETRY_AFTER = 600  # seconds before retrying an image that failed to load
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
@@ -40,6 +41,7 @@ class ImageCache:
         self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="podflow-img")
         self._memory: OrderedDict[str, Gdk.Texture] = OrderedDict()
         self._memory_items = memory_items
+        self._memory_bytes = 0
         self._pending: dict[str, list[Callable]] = {}
         self._failed: dict[str, float] = {}
         self._failed_lock = threading.Lock()
@@ -129,6 +131,7 @@ class ImageCache:
 
     def clear(self) -> None:
         self._memory.clear()
+        self._memory_bytes = 0
         self._colors.clear()
         for file in self.directory.glob("*.img"):
             try:
@@ -148,8 +151,10 @@ class ImageCache:
             texture = None
         if texture is not None:
             self._memory[key] = texture
-            while len(self._memory) > self._memory_items:
-                self._memory.popitem(last=False)
+            self._memory_bytes += texture.get_width() * texture.get_height() * 4
+            while len(self._memory) > self._memory_items or self._memory_bytes > MAX_TEXTURE_BYTES:
+                _, old = self._memory.popitem(last=False)
+                self._memory_bytes -= old.get_width() * old.get_height() * 4
         for callback in self._pending.pop(key, []):
             try:
                 callback(texture)

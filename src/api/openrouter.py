@@ -637,9 +637,10 @@ def suggest_routine(api_key: str, stats: dict[str, int], *,
     parsed, cost = _chat_json(api_key, model, system, json.dumps(counts), max_tokens=300, strict=True)
     if isinstance(parsed, dict):
         limit = parsed.get("limit")
-        suggestion = _review_text(parsed.get("suggestion"), 320)
+        raw = parsed.get("suggestion")
+        suggestion = _review_text(" ".join(raw.split()), 320) if isinstance(raw, str) else ""
         if (type(limit) is int and 1 <= limit <= 30
-                and re.search(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b", suggestion)
+                and re.search(r"\b(?:[01]?\d|2[0-3])[:h][0-5]\d\b", suggestion)
                 and re.search(r"\b[1-9]\d?\s*min", suggestion, re.I)):
             return (limit, suggestion), cost
     return None, cost

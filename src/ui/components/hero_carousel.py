@@ -141,7 +141,7 @@ class HeroCarousel(Gtk.Box):
                          css_classes=["hero-carousel"])
         overlay = Gtk.Overlay()
         self.carousel = Adw.Carousel(allow_long_swipes=False, spacing=16, hexpand=True,
-                                     reveal_duration=300)
+                                     reveal_duration=190)
         overlay.set_child(self.carousel)
         self.prev_button = Gtk.Button(icon_name="go-previous-symbolic", halign=Gtk.Align.START,
                                       valign=Gtk.Align.CENTER, margin_start=10,
@@ -202,6 +202,8 @@ class HeroCarousel(Gtk.Box):
             self._timer = 0
 
     def _advance(self) -> bool:
-        if not self._hovered and self.get_mapped():
+        window = self.get_root()
+        if (not self._hovered and self.get_mapped() and isinstance(window, Gtk.Window)
+                and window.is_active() and self.get_settings().get_property("gtk-enable-animations")):
             self._step(1)
         return GLib.SOURCE_CONTINUE

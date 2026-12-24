@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 from pathlib import Path
 
 from .. import config
@@ -45,6 +46,12 @@ def _keyring_enabled() -> bool:
     return Secret is not None and os.environ.get("PODFLOW_SECRETS") != "file"
 
 
+def _mac_host():
+    if sys.platform == "darwin" and os.environ.get("PODFLOW_SECRETS") != "file":
+        return sys.modules.get("_podflow")
+    return None
+
+
 class CredentialStore:
     def __init__(self, fallback_path: Path | None = None):
         self._path = fallback_path or (config.data_dir() / "credentials.json")
@@ -53,6 +60,10 @@ class CredentialStore:
 
     def store(self, server: str, username: str, password: str) -> str:
         """Save the password; returns where it went (KEYRING or FILE)."""
+        if host := _mac_host():
+            host.credential(server, username, password)
+            self._file_remove(server, username)
+            return KEYRING
         if _keyring_enabled():
             try:
                 Secret.password_store_sync(
@@ -66,6 +77,8 @@ class CredentialStore:
         return FILE
 
     def lookup(self, server: str, username: str) -> str | None:
+        if host := _mac_host():
+            return host.credential(server, username) or self._file_read().get(self._key(server, username))
         if _keyring_enabled():
             try:
                 password = Secret.password_lookup_sync(
@@ -77,6 +90,10 @@ class CredentialStore:
         return self._file_read().get(self._key(server, username))
 
     def clear(self, server: str, username: str) -> None:
+        if host := _mac_host():
+            host.credential(server, username, None)
+            self._file_remove(server, username)
+            return
         if _keyring_enabled():
             try:
                 Secret.password_clear_sync(_schema(), {"server": server, "username": username},

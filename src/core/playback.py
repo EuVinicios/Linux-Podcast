@@ -54,12 +54,13 @@ class PlaybackManager(GObject.Object):
         self._sleep_deadline = 0.0
         self._sleep_source = 0
         self._fade = 1.0
+        self._speaking = False
         self._volume_save_source = 0
         self._buffering = False
         self._play_started = -1.0  # position where the current listening session began
 
         self._volume = float(db.get_setting("volume", 1.0))
-        self.player.set_volume(self._volume)
+        self._apply_volume()
         self.player.set_rate(float(db.get_setting("rate", 1.0)))
 
         self.player.connect("state-changed", self._on_state_changed)
@@ -163,6 +164,10 @@ class PlaybackManager(GObject.Object):
         if self.current is None:
             return
         if self._needs_load:
+            # Another device can advance a cued episode while the window is idle.
+            fresh = self.db.get_episode(self.current.id)
+            if fresh is not None:
+                self.current = fresh
             self._needs_load = False
             self.player.load(self._uri_for(self.current), float(self.current.position), True,
                              duration_hint=self.current.duration)
@@ -207,9 +212,17 @@ class PlaybackManager(GObject.Object):
         self.db.set_setting("rate", rate)
         self.emit("rate-changed", rate)
 
+    def set_speaking(self, speaking: bool) -> None:
+        """Temporarily lower the podcast, preserving the volume and sleep fade."""
+        self._speaking = speaking
+        self._apply_volume()
+
+    def _apply_volume(self):
+        self.player.set_volume(self._volume * self._fade * (0.32 if self._speaking else 1.0))
+
     def set_volume(self, volume: float) -> None:
         self._volume = max(0.0, min(1.0, volume))
-        self.player.set_volume(self._volume * self._fade)
+        self._apply_volume()
         self.emit("volume-changed", self._volume)
         if self._volume_save_source:
             GLib.source_remove(self._volume_save_source)
@@ -254,7 +267,7 @@ class PlaybackManager(GObject.Object):
     def _restore_fade(self) -> None:
         if self._fade != 1.0:
             self._fade = 1.0
-            self.player.set_volume(self._volume)
+            self._apply_volume()
 
     def _sleep_tick(self) -> bool:
         remaining = self._sleep_deadline - time.monotonic()
@@ -267,7 +280,7 @@ class PlaybackManager(GObject.Object):
             return GLib.SOURCE_REMOVE
         if remaining <= FADE_SECONDS and self.is_playing:
             self._fade = max(0.0, remaining / FADE_SECONDS)
-            self.player.set_volume(self._volume * self._fade)
+            self._apply_volume()
         self.emit("sleep-timer-changed")
         return GLib.SOURCE_CONTINUE
 

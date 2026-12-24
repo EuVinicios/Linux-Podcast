@@ -85,8 +85,10 @@ Abra **Estudos → Inglês** na barra lateral para ver o painel do dia e o hist�
 - **Flashcards**: busque uma expressão ou o texto do verso e filtre por podcast e estado.
   **Prática livre** embaralha os cartões filtrados sem mudar a agenda de revisão.
   Também dá para praticar uma única anotação ou um cartão específico.
+  **Para reforçar** filtra os cartões avaliados pela última vez como **De novo** ou **Difícil**.
 - **Rotina**: escolha quantos cartões novos estudar por dia (**1 a 30**, com **5** por padrão).
   As revisões vêm primeiro e não contam para o limite.
+  **Ouvir ao abrir cada cartão** ativa a pronúncia automática neste dispositivo.
 
 <img src="data/screenshots/english-light.png" width="640" alt="Área Inglês com painel do dia e histórico dos últimos 7 dias">
 
@@ -101,6 +103,17 @@ Em **Inglês**, clique em **Começar treino** para ir direto à revisão do dia.
 escolher **Treinar com flashcards** no menu principal ou no **Caderno de estudos** da transcrição.
 Tente lembrar o significado e clique em **Mostrar resposta**. Escolha **De novo**, **Difícil**,
 **Bom** ou **Fácil** para ajustar o intervalo até a próxima revisão daquele cartão.
+Use **Espaço** para revelar a resposta e **1** a **4** para avaliar.
+
+**Ouvir** (tecla **R**) lê o termo em inglês e **Devagar** (tecla **D**) repete em ritmo mais lento.
+**Frase** lê o contexto quando ele difere da frente e do verso. O áudio é sintetizado no dispositivo
+e o podcast fica mais baixo durante a pronúncia. Para ouvir a gravação original, use **Ouvir a partir
+daqui** no caderno.
+
+No macOS, a pronúncia usa a voz Samantha. Para instalar a voz neural [Lessac](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium)
+do [Piper](https://pypi.org/project/piper-tts/) na instalação pessoal do Linux, execute
+`tools/install-study-voice.sh` com `uv` e `curl` disponíveis. Sem o Piper, a instalação Linux
+procura `espeak-ng` ou `espeak`. A síntese funciona offline após a instalação da voz.
 
 <img src="data/screenshots/flashcards-light.png" width="640" alt="Revisão de uma expressão no contexto do episódio">
 
@@ -109,9 +122,15 @@ Na aba **Rotina**, duas opções usam sua própria chave do OpenRouter e podem g
 - **Criar com IA** envia apenas os trechos de até 5 notas por vez, antes da primeira revisão,
   para identificar palavras ou expressões e explicar o que significam naquele contexto.
 - **Sugerir rotina** envia apenas as contagens do treino, sem o texto das notas. Você decide
-  se quer aplicar o limite sugerido.
+  se quer aplicar o limite sugerido. O plano fica salvo na aba, mesmo quando o limite sugerido
+  coincide com o atual. O horário é uma orientação e não cria um alarme.
 
 ## Instalação
+
+### macOS com Apple Silicon
+
+O [guia do Mac](docs/macos.md) explica a instalação pessoal pelo Tailscale,
+a configuração do Chaves, os dados compartilhados e a atualização a partir do Linux.
 
 ### Central de Aplicativos do Ubuntu (snap)
 

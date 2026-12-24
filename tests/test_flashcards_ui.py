@@ -79,7 +79,8 @@ class FlashcardsUITests(unittest.TestCase):
         routine.kwargs["on_done"]((2, "Às 07:00, pratique por 10 minutos."))
         self.assertEqual(d.deck.limit, 5)
         d._home()
-        d.body.get_last_child().get_last_child().emit("clicked")
+        plan = next(child for child in d.body.get_last_child() if child.has_css_class("review-plan"))
+        plan.get_last_child().emit("clicked")
         self.assertEqual(d.deck.limit, 2)
         d._next()
         self.assertEqual(d.card.front, "take off")
@@ -153,3 +154,56 @@ class FlashcardsUITests(unittest.TestCase):
             self.assertEqual(view.library.activity().week[-1], 1)
             self.assertFalse(self.app.playback.mock_calls)
             self.assertFalse(self.app.transcription.mock_calls)
+
+    def test_matching_limit_and_errors_are_visible_on_routine_tab(self):
+        from gi.repository import Adw, Gtk
+        from src.ui.views.english_view import EnglishView
+
+        self.save()
+        self.app.ai.connect = Mock()
+        d = self.dialog
+        window = Adw.Window(default_width=740, default_height=495)
+        self.addCleanup(window.destroy)
+        with patch("src.ui.views.base.get_app", return_value=self.app):
+            view = EnglishView(d)
+            window.set_content(view)
+            window.present()
+            self.assertTrue(run_until(lambda: view.results.get_row_at_index(0) is not None, 2))
+            view.tabs.set_active_name("routine")
+
+            def texts(widget):
+                if isinstance(widget, Gtk.Label):
+                    yield widget.get_text()
+                for child in widget:
+                    yield from texts(child)
+
+            def suggest():
+                view.options.get_last_child().get_last_child().get_last_child().emit("clicked")
+                self.assertIn("Analisando suas revisões…", list(texts(view.options)))
+                return self.app.transcription.suggest_routine.call_args.kwargs
+
+            advice = "Às 18:00, estude por 10 minutos."
+            suggest()["on_done"]((d.deck.limit, advice))
+            self.assertIn(f"Seu limite já é de {d.deck.limit} por dia.", list(texts(view.options)))
+            self.assertTrue(run_until(lambda: view.scroll.get_vadjustment().get_value() > 0, 2))
+            suggest()["on_error"](TimeoutError())
+            self.assertIn(advice, list(texts(view.options)))
+            self.assertIn("O OpenRouter está ocupado. Tente novamente em instantes.", list(texts(view.options)))
+            self.assertFalse(d.routine.busy)
+
+    def test_word_slow_sentence_and_auto_voice_leave_reviews_unchanged(self):
+        from gi.repository import Gdk
+
+        self.save()
+        self.db.set_setting("review_autoplay", True)
+        d = self.dialog
+        d.deck.add_generated("n", [("take off", "decolar", "")])
+        with patch.object(d.voice, "speak") as speak:
+            d._next()
+            self.assertEqual(speak.call_args.args[:2], ("take off", False))
+            d._key_pressed(None, Gdk.KEY_d, 0, 0)
+            self.assertEqual(speak.call_args.args[:2], ("take off", True))
+            d._slow.get_next_sibling().emit("clicked")
+            self.assertEqual(speak.call_args.args[:2], ("We <take off> & fly.", False))
+            self.assertFalse(d._answer.get_visible())
+            self.assertEqual(d.deck.summary().today, 0)

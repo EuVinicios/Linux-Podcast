@@ -1004,7 +1004,9 @@ scale.now-playing-volume:focus-visible > trough > slider {
   font-weight: 700;
 }
 .review-link:hover { background-color: color-mix(in srgb, var(--accent-bg-color) 20%, transparent); }
-.review-content { padding: 10px 22px 22px; }
+.review-content { padding: 12px 24px 16px; }
+.review-progress { margin: 2px 24px 0; }
+.review-progress trough, .review-progress progress { min-height: 5px; }
 .review-footer { padding: 0 22px 22px; }
 .review-hero, .review-face {
   border-radius: 20px;
@@ -1013,7 +1015,33 @@ scale.now-playing-volume:focus-visible > trough > slider {
 }
 .review-tools { border-radius: 16px; padding: 16px; }
 .review-term { font-size: 2.15em; font-weight: 800; letter-spacing: -0.025em; }
-.review-context { line-height: 1.5; }
+.review-face { padding: 16px 26px 20px; }
+.macos .review-face { font-size: 1.12em; }
+.review-phrase { font-weight: 750; font-size: 1.35em; }
+.review-context { font-size: 1.06em; line-height: 1.35; }
+.review-voice { border-radius: 99px; padding: 6px 14px; }
+.review-voice.speaking, button.speaking {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+.review-answer, .review-plan {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 9%, var(--card-bg-color));
+  padding: 16px 20px;
+  border-radius: 14px;
+}
+.review-meaning { font-size: 1.3em; color: var(--accent-color); font-weight: 700; }
+.review-definition { font-size: 1.08em; line-height: 1.25; font-weight: 600; }
+.review-tip { font-size: 0.95em; line-height: 1.28; opacity: 0.82; }
+.review-small .review-content { padding: 8px 12px 10px; }
+.review-small .review-progress { margin: 0 12px; }
+.review-small .review-footer { padding: 0 12px 12px; }
+.review-small .review-face { padding: 10px 12px; }
+.review-small .review-term { font-size: 1.65em; }
+.review-small .review-context, .review-small .review-definition { font-size: 1em; line-height: 1.2; }
+.review-small .review-answer, .review-small .review-plan { padding: 10px 12px; }
+.review-small .review-voice { padding: 4px 8px; font-size: 0.88em; }
+.review-small .review-grade { padding: 6px 1px; font-size: 0.9em; }
+.review-small .review-tools { padding: 12px; }
 .review-grade { border-radius: 14px; padding: 10px 2px; }
 .review-grade.grade-1 { color: var(--error-color); }
 .review-grade.grade-2 { color: var(--warning-color); }
@@ -1041,3 +1069,128 @@ scale.now-playing-volume:focus-visible > trough > slider {
 .english-detail { padding: 14px 18px; line-height: 1.4; }
 window.compact .english-daily, window.compact .english-week { padding: 14px 16px; }
 window.compact .english-detail { padding: 10px 6px; }
+
+/* macOS uses 72 dpi logical points and native window controls on the left. */
+window.macos {
+  font-size: 1.08333em;
+}
+
+.macos .podflow-brand {
+  font-size: 1.08em;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.macos headerbar button.flat image,
+.macos headerbar button.image-button image,
+.macos .player-bar button.image-button image,
+.macos .player-bar scalebutton image {
+  -gtk-icon-size: 18px;
+}
+
+.macos sidebar list.navigation-sidebar {
+  padding: 0 6px 4px;
+}
+
+.macos sidebar list.navigation-sidebar > row {
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 0;
+  margin: 1px 3px;
+  transition: background-color 120ms ease;
+}
+
+.macos sidebar list.navigation-sidebar image.icon {
+  -gtk-icon-size: 18px;
+  color: var(--accent-color);
+}
+
+.macos sidebar list.navigation-sidebar .title {
+  font-size: 1.04em;
+  font-weight: 500;
+}
+
+.macos sidebar list.navigation-sidebar .heading {
+  font-size: 0.92em;
+  font-weight: 700;
+  opacity: 0.68;
+}
+
+.macos sidebar list.navigation-sidebar > row:selected {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 14%, transparent);
+  color: var(--window-fg-color);
+}
+
+.macos sidebar list.navigation-sidebar > row:selected .title {
+  font-weight: 650;
+}
+
+.macos .sidebar-badge {
+  font-size: 0.8em;
+  padding: 0 6px;
+}
+
+.macos .sidebar-footer {
+  padding: 8px 10px;
+}
+
+.macos .sidebar-account-caption,
+.macos .time-label {
+  font-size: 0.88em;
+}
+
+.macos .player-row {
+  padding: 8px 16px;
+}
+
+.macos .skip-number {
+  font-size: 9px;
+}
+
+.macos .card-button {
+  transition: transform 135ms ease-out;
+}
+
+.macos .card-button:hover {
+  transform: translateY(-1px);
+}
+
+.macos .card-play,
+.macos .shelf-arrow {
+  transition: opacity 130ms ease, background-color 120ms ease;
+}
+
+.macos .now-playing-cover-wrap {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.macos .short-sidebar list.navigation-sidebar > row {
+  min-height: 30px;
+  margin: 0 3px;
+}
+
+.macos .short-sidebar list.navigation-sidebar > row > box {
+  min-height: 30px;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.macos .short-sidebar list.navigation-sidebar .header {
+  margin-top: 5px;
+  margin-bottom: 3px;
+  padding: 0;
+}
+
+.macos .sidebar-icon-only list.navigation-sidebar image.icon {
+  -gtk-icon-size: 20px;
+}
+
+.macos .sidebar-icon-only list.navigation-sidebar > row {
+  padding-left: 26px;
+}
+
+.macos .sidebar-icon-only list.navigation-sidebar .header {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
