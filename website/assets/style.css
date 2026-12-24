@@ -137,6 +137,19 @@ h3 { font-size: 1.15rem; margin: 0 0 6px; }
 
 .hero-shot img { transform: perspective(1600px) rotateY(-6deg); transform-origin: left center; }
 
+/* Compare two captures of the same episode with native radio controls. */
+.player-preview { min-width: 0; border: 0; text-align: center; margin: 0; padding: 0; }
+.player-preview legend { margin: 0 auto 12px; color: var(--muted); font-size: 0.9rem; }
+.player-preview input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.player-preview label {
+  display: inline-block; cursor: pointer; padding: 9px 14px; border-radius: 22px;
+  background: var(--surface); font-size: 0.92rem; font-weight: 700;
+}
+.player-preview input:checked + label { background: var(--brand-strong); color: var(--bg); }
+.player-preview input:focus-visible + label { outline: 3px solid var(--brand); outline-offset: 3px; }
+.player-preview picture { display: none; margin-top: 20px; }
+#standard-view:checked ~ .standard, #reading-view:checked ~ .reading { display: block; }
+
 /* ---------- Sections ---------- */
 
 .section { padding: 88px 0; }

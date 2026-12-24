@@ -64,9 +64,9 @@ SLIDES = (
     Slide("4-sync", "Your podcasts on every device",
           "Optional sync with gpodder.net, Nextcloud or your own server.",
           (Window("sync-es.png", 245, 232),)),
-    Slide("5-study", "Practice English across episodes",
-          "Find your saved phrases, review flashcards and follow your weekly progress.",
-          (Window("english-en.png", 245, 232),)),
+    Slide("5-study", "Read along as you listen",
+          "Adjust the text size, repeat a phrase and follow the translation in Reading mode.",
+          (Window("reading-en.png", 245, 232),)),
 )
 
 

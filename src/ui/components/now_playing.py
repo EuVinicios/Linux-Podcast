@@ -43,7 +43,7 @@ class NowPlayingView(Gtk.Widget):
         self._seek_source = 0
         self._release_source = 0
         self._pre_mute_volume = 1.0
-        self._panel_mode: str | None = None  # None, "notes" or "queue"
+        self._panel_mode: str | None = None
         self._rgb: colors.RGB | None = None
 
         self.adjustment = Gtk.Adjustment(lower=0, upper=1, step_increment=5, page_increment=30)
@@ -61,7 +61,20 @@ class NowPlayingView(Gtk.Widget):
                                        action_name="win.close-now-playing",
                                        tooltip_text=_("Minimizar reprodutor"))
         header.append(self.close_button)
-        header.append(Gtk.Box(hexpand=True))
+        self.reading_title = Gtk.Box(hexpand=True, visible=False, css_classes=["reading-title"],
+                                     valign=Gtk.Align.CENTER)
+        header.append(self.reading_title)
+        self.header_space = Gtk.Box(hexpand=True)
+        header.append(self.header_space)
+
+        self.reading_button = Gtk.ToggleButton(visible=False, valign=Gtk.Align.CENTER,
+                                               css_classes=["flat", "pill", "np-header-btn"])
+        self.reading_action = Adw.ButtonContent(icon_name="view-fullscreen-symbolic",
+                                                label=_("Modo leitura"))
+        self.reading_button.set_child(self.reading_action)
+        self.reading_button.set_tooltip_text(_("Ampliar transcrição"))
+        self.reading_button.connect("toggled", self._on_reading_toggled)
+        header.append(self.reading_button)
 
         self.show_button = Gtk.Button(css_classes=["flat", "pill", "np-header-btn"],
                                       action_name="win.open-current-podcast",
@@ -101,7 +114,7 @@ class NowPlayingView(Gtk.Widget):
         compact_titles.append(self.compact_subtitle)
         self.compact_header.append(compact_titles)
         compact_click = Gtk.GestureClick()
-        compact_click.connect("released", lambda *_: self._set_panel(None))
+        compact_click.connect("released", self._on_compact_clicked)
         self.compact_header.add_controller(compact_click)
         self.compact_header.set_cursor_from_name("pointer")
         player_box.append(self.compact_header)
@@ -264,7 +277,30 @@ class NowPlayingView(Gtk.Widget):
         scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
                                       vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
                                       vexpand=True, hexpand=True, child=self.body_row)
-        self._root_box.append(scroller)
+        # Keep the reading switch reachable between phone and two-column widths.
+        self.player_area = Adw.BreakpointBin(child=scroller, vexpand=True,
+                                             width_request=260, height_request=120)
+        tablet = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 910px"))
+        tablet.add_setter(scroller, "hscrollbar-policy", Gtk.PolicyType.AUTOMATIC)
+        tablet.connect("apply", lambda *_: self._set_tablet(True))
+        tablet.connect("unapply", lambda *_: self._set_tablet(False))
+        self._tablet = False
+        self.player_area.add_breakpoint(tablet)
+        self._root_box.append(self.player_area)
+
+        # The transcript and playback widgets have a single owner at a time.
+        # Reuse them so switching layouts never cues audio or starts transcription.
+        self.player_box = player_box
+        self.progress_box = progress_box
+        self.transport = transport
+        self.volume_row = volume_row
+        self.reader = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
+                              css_classes=["reading-page"])
+        self.reading_controls = Gtk.CenterBox(css_classes=["reading-controls"])
+        self.reader.append(self.reading_controls)
+        self.reading_clamp = Adw.Clamp(maximum_size=960, tightening_threshold=860,
+                                       vexpand=True, visible=False, child=self.reader)
+        self._root_box.append(self.reading_clamp)
 
         # -- signals
         pb = self.playback
@@ -346,10 +382,25 @@ class NowPlayingView(Gtk.Widget):
 
     # -- panel toggling & responsiveness ---------------------------------------------
 
+    def _set_tablet(self, tablet: bool) -> None:
+        self._tablet = tablet
+        # The switch reparents children and changes the outer header too.
+        # Finish the breakpoint's allocation before updating those ancestors.
+        if self._panel_mode == "transcript" and not self._compact:
+            GLib.idle_add(self._sync_panel_layout)
+
     def set_compact(self, compact: bool) -> None:
         if compact == self._compact:
             return
         self._compact = compact
+        if self.reading_button.get_active():
+            self.transcript_panel.remember_scroll()
+            self.transcript_panel.set_reading(True, compact)
+        self._sync_panel_layout()
+
+    def _layout_columns(self, compact: bool) -> None:
+        if compact == self.has_css_class("compact"):
+            return
         if compact:
             self.add_css_class("compact")
             self.footer.set_spacing(4)
@@ -368,12 +419,58 @@ class NowPlayingView(Gtk.Widget):
                 self.panel_clamp.set_child(self.panel_card)
             self.panel_card.set_hexpand(False)
             self.panel_card.set_size_request(460, 540)
+
+    def _on_compact_clicked(self, *_args) -> None:
+        if self.reading_button.get_active():
+            self.reading_button.set_active(False)
+        else:
+            self._set_panel(None)
+
+    def _on_reading_toggled(self, button: Gtk.ToggleButton) -> None:
+        reading = button.get_active()
+        panel = self.transcript_panel
+        panel.remember_scroll()
+        self.player_area.set_visible(not reading)
+        if reading:
+            self.panel_stack.remove(panel)
+            for widget in (self.compact_header, self.progress_box, self.transport, self.volume_row):
+                self.player_box.remove(widget)
+            self.footer.remove(self.speed_button)
+            self.reading_title.append(self.compact_header)
+            self.reader.prepend(self.progress_box)
+            self.reader.prepend(panel)
+            self.reading_controls.set_start_widget(self.speed_button)
+            self.reading_controls.set_center_widget(self.transport)
+            self.reading_controls.set_end_widget(self.volume_row)
+        else:
+            self.reader.remove(panel)
+            self.reader.remove(self.progress_box)
+            self.reading_controls.set_start_widget(None)
+            self.reading_controls.set_center_widget(None)
+            self.reading_controls.set_end_widget(None)
+            self.reading_title.remove(self.compact_header)
+            self.player_box.prepend(self.compact_header)
+            self.player_box.insert_child_after(self.progress_box, self.meta_row)
+            self.player_box.insert_child_after(self.transport, self.progress_box)
+            self.player_box.insert_child_after(self.volume_row, self.transport)
+            self.footer.prepend(self.speed_button)
+            self.panel_stack.add_named(panel, "transcript")
+            self.panel_stack.set_visible_child(panel)
+        self.reading_clamp.set_visible(reading)
+        self.header_space.set_visible(not reading)
+        self.reading_title.set_visible(reading)
+        self.show_button.set_visible(not reading)
+        self.reading_action.set_icon_name("view-restore-symbolic" if reading else "view-fullscreen-symbolic")
+        button.set_tooltip_text(_("Voltar ao player") if reading else _("Ampliar transcrição"))
         self._sync_panel_layout()
+        panel.set_reading(reading, self._compact)
 
     def _on_panel_toggled(self, mode: str, active: bool) -> None:
         self._set_panel(mode if active else None)
 
     def _set_panel(self, mode: str | None) -> None:
+        if mode != "transcript":
+            self.reading_button.set_active(False)
         self._panel_mode = mode
         for btn, handler, target in ((self.notes_button, self._notes_handler, "notes"),
                                      (self.transcript_button, self._transcript_handler, "transcript"),
@@ -381,7 +478,7 @@ class NowPlayingView(Gtk.Widget):
             btn.handler_block(handler)
             btn.set_active(mode == target)
             btn.handler_unblock(handler)
-        if mode is not None:
+        if mode is not None and not self.reading_button.get_active():
             self.panel_stack.set_visible_child_name(mode)
             if mode == "transcript":
                 self.transcript_panel.on_panel_opened()
@@ -389,12 +486,28 @@ class NowPlayingView(Gtk.Widget):
 
     def _sync_panel_layout(self) -> None:
         open_panel = self._panel_mode is not None
-        compact = self._compact
+        reading = self.reading_button.get_active()
+        transcript = self._panel_mode == "transcript"
+        compact = self._compact or (transcript and self._tablet and not reading)
+        self._layout_columns(compact)
         self.side_revealer.set_visible(not compact and open_panel)
         self.side_revealer.set_reveal_child(not compact and open_panel)
         self.compact_panel_revealer.set_visible(compact and open_panel)
         self.compact_panel_revealer.set_reveal_child(compact and open_panel)
-        self.compact_header.set_visible(compact and open_panel)
+        self.reading_button.set_visible(transcript)
+        if reading:
+            self.reading_action.set_label("" if compact else _("Voltar ao player"))
+        else:
+            self.reading_action.set_label(_("Modo leitura"))
+        self.compact_cover.set_size(36 if reading else 48)
+        self.show_button.get_child().set_label("" if compact and transcript else _("Ver programa"))
+        self.compact_header.set_visible(reading or (compact and open_panel))
+        self.transport.set_spacing((4 if compact else 18) if reading else 28)
+        self.volume_scale.set_visible(not (reading and compact))
+        self.max_vol_button.set_visible(not (reading and compact))
+        self.volume_scale.set_size_request(108 if reading else -1, -1)
+        self.volume_row.set_halign(Gtk.Align.END if reading else Gtk.Align.FILL)
+        self.volume_row.set_hexpand(not reading)
         self.cover_wrap.set_visible(not (compact and open_panel))
         self.meta_row.set_visible(not (compact and open_panel))
         self.cover.set_size(210 if compact else 240 if open_panel else 280)

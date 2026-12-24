@@ -729,5 +729,10 @@
   "Rotina sugerida": "Rutina sugerida",
   "Saldo insuficiente no OpenRouter.": "Saldo insuficiente en OpenRouter.",
   "Seu limite já é de {n} por dia.": "Tu límite ya es de {n} al día.",
-  "Contexto": "Contexto"
+  "Contexto": "Contexto",
+  "Modo leitura": "Modo lectura",
+  "Ampliar transcrição": "Ampliar transcripción",
+  "Voltar ao player": "Volver al reproductor",
+  "Diminuir texto": "Reducir texto",
+  "Aumentar texto": "Ampliar texto"
 }

@@ -18,12 +18,13 @@ def _escape(text: str) -> str:
     return GLib.markup_escape_text(text)
 
 
-def _word_markup(text: str, word: TranscriptWord, position: float, accent: str) -> str:
+def _word_markup(text: str, word: TranscriptWord, position: float, accent: str, reading: bool) -> str:
     escaped = _escape(text)
     if word.start - 0.06 <= position <= word.end + 0.06:
         return f"<span foreground='{accent}'>{escaped}</span>"
     if position < word.start - 0.06:
-        return f"<span alpha='48%'>{escaped}</span>"
+        alpha = 74 if reading else 48
+        return f"<span alpha='{alpha}%'>{escaped}</span>"
     return escaped
 
 
@@ -36,6 +37,7 @@ class _CueRow(Gtk.Box):
                          css_classes=["transcript-cue"])
         self.segment = segment
         self._active = False
+        self._reading = False
         self._past = False
         self._position = segment.start
         self._on_seek = on_seek
@@ -43,13 +45,17 @@ class _CueRow(Gtk.Box):
         self._shown_translations: list[str] = []
         self._phrase_labels: list[tuple[Gtk.Label, list[tuple[int, int, TranscriptWord]]]] = []
 
-        top = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        self.top = top = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, hexpand=False)
+        self.actions = Gtk.Box(spacing=6, valign=Gtk.Align.START)
         time_lbl = label(format_clock(segment.start),
                          ("caption", "numeric", "dim-label", "transcript-time"), xalign=0.0)
         top.append(time_lbl)
+        self.speaker = None
         if segment.speaker:
-            top.append(label(segment.speaker, ("caption-heading", "accent"),
-                             ellipsize=True, max_width_chars=20))
+            self.speaker = label(segment.speaker, ("caption-heading", "accent"),
+                                 ellipsize=True, max_width_chars=20)
+            self.speaker.set_tooltip_text(segment.speaker)
+            top.append(self.speaker)
         top.append(Gtk.Box(hexpand=True))
 
         self.repeat_btn = Gtk.Button(icon_name="media-playlist-repeat-symbolic",
@@ -57,27 +63,48 @@ class _CueRow(Gtk.Box):
                                      tooltip_text=_("Repetir esta frase"),
                                      valign=Gtk.Align.CENTER)
         self.repeat_btn.connect("clicked", lambda *_: on_repeat(segment))
-        top.append(self.repeat_btn)
+        self.actions.append(self.repeat_btn)
 
         self.study_btn = Gtk.Button(icon_name="accessories-dictionary-symbolic",
                                     css_classes=["flat", "circular", "transcript-cue-btn"],
                                     tooltip_text=_("Estudar esta frase com IA"),
                                     valign=Gtk.Align.CENTER)
         self.study_btn.connect("clicked", lambda btn: on_study(segment, btn))
-        top.append(self.study_btn)
+        self.actions.append(self.study_btn)
+        top.append(self.actions)
         self.append(top)
 
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True)
+        self.append(body)
         self.text_label = label(segment.text, ("transcript-text",), wrap=True,
                                 xalign=0.0, max_width_chars=10)
         self._connect_seek(self.text_label)
-        self.append(self.text_label)
+        body.append(self.text_label)
 
         self.translation_label = label(segment.translation, ("transcript-translation", "dim-label"),
                                        wrap=True, xalign=0.0, max_width_chars=10)
-        self.append(self.translation_label)
+        body.append(self.translation_label)
         self._phrase_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.append(self._phrase_box)
+        body.append(self._phrase_box)
         self.set_bilingual(bilingual)
+
+    def set_reading(self, reading: bool, wide: bool) -> None:
+        self._reading = reading
+        if self._active:
+            self._update_word_highlight()
+        if wide == (self.get_orientation() == Gtk.Orientation.HORIZONTAL):
+            return
+        # Move time and actions into the margins only when the line has room.
+        self.actions.get_parent().remove(self.actions)
+        (self if wide else self.top).append(self.actions)
+        self.set_orientation(Gtk.Orientation.HORIZONTAL if wide else Gtk.Orientation.VERTICAL)
+        self.set_spacing(14 if wide else 4)
+        self.top.set_orientation(Gtk.Orientation.VERTICAL if wide else Gtk.Orientation.HORIZONTAL)
+        self.top.set_valign(Gtk.Align.START if wide else Gtk.Align.CENTER)
+        if self.speaker:
+            self.speaker.set_max_width_chars(7 if wide else 20)
+        self.top.set_size_request(58 if wide else -1, -1)
+        self.top.set_margin_top(5 if wide else 0)
 
     def _connect_seek(self, widget: Gtk.Label) -> None:
         click = Gtk.GestureClick()
@@ -138,7 +165,7 @@ class _CueRow(Gtk.Box):
             return
         accent = "#c88cff" if Adw.StyleManager.get_default().get_dark() else "#7224d8"
         if not self._phrase_box.get_visible():
-            markup = " ".join(_word_markup(w.word, w, self._position, accent)
+            markup = " ".join(_word_markup(w.word, w, self._position, accent, self._reading)
                               for w in self.segment.words)
             if markup != self.text_label.get_label():
                 self.text_label.set_markup(markup)
@@ -150,7 +177,7 @@ class _CueRow(Gtk.Box):
             cursor = 0
             for start, end, word in spans:
                 parts.append(_escape(plain[cursor:start]))
-                parts.append(_word_markup(plain[start:end], word, self._position, accent))
+                parts.append(_word_markup(plain[start:end], word, self._position, accent, self._reading))
                 cursor = end
             parts.append(_escape(plain[cursor:]))
             markup = "".join(parts)
@@ -194,6 +221,7 @@ class TranscriptPanel(Gtk.Box):
     """Apple Podcasts-style synchronized transcript + language-study toolkit."""
 
     __gtype_name__ = "PodFlowTranscriptPanel"
+    _SIZES = ("reading-small", "reading-medium", "reading-large", "reading-xl", "reading-xxl")
 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8,
@@ -216,13 +244,31 @@ class TranscriptPanel(Gtk.Box):
         self._search_query = ""
         self._view_mode = "transcript"  # "transcript" or "notebook"
 
+        self._reading = False
+        size = self.db.get_setting("reading_text_size", 1) if self.db else 1
+        self._reading_size = size if isinstance(size, int) and 0 <= size < len(self._SIZES) else 1
+        self._wide = False
+        self._reflow_source = 0
+        self._scroll_anchor = None
+
         # -- Header row
         header = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
-        header.append(label(_("TRANSCRIÇÃO"), ("queue-section", "dim-label"), xalign=0.0))
+        self.heading = label(_("TRANSCRIÇÃO"), ("queue-section", "dim-label"), xalign=0.0)
+        header.append(self.heading)
         self.source_pill = label("", ("caption", "transcript-status-pill"), xalign=0.5)
         self.source_pill.set_visible(False)
         header.append(self.source_pill)
+        self.source_pill.set_ellipsize(Pango.EllipsizeMode.END)
         header.append(Gtk.Box(hexpand=True))
+
+        self.size_controls = Gtk.Box(visible=False, css_classes=["reading-size"])
+        self.smaller = Gtk.Button(label="A−", css_classes=["flat"], tooltip_text=_("Diminuir texto"))
+        self.larger = Gtk.Button(label="A+", css_classes=["flat"], tooltip_text=_("Aumentar texto"))
+        self.smaller.connect("clicked", lambda *_: self._change_size(-1))
+        self.larger.connect("clicked", lambda *_: self._change_size(1))
+        self.size_controls.append(self.smaller)
+        self.size_controls.append(self.larger)
+        header.append(self.size_controls)
 
         self.search_toggle = Gtk.ToggleButton(icon_name="system-search-symbolic",
                                               css_classes=["flat", "circular", "transcript-icon-btn"],
@@ -241,10 +287,12 @@ class TranscriptPanel(Gtk.Box):
                                        action_name="app.ai-preferences",
                                        tooltip_text=_("Configurações de IA e OpenRouter"))
         header.append(self.settings_btn)
+        self.header = header
         self.append(header)
 
         # -- Study toolbar
-        toolbar = Gtk.Box(spacing=6, css_classes=["transcript-toolbar"])
+        toolbar = Adw.WrapBox(child_spacing=6, line_spacing=4, css_classes=["transcript-toolbar"])
+        self.toolbar = toolbar
         self.live_btn = Gtk.Button(css_classes=["pill", "transcript-action-pill"],
                                    valign=Gtk.Align.CENTER)
         self.live_btn.connect("clicked", self._on_live_clicked)
@@ -269,6 +317,9 @@ class TranscriptPanel(Gtk.Box):
         self.bilingual_btn.connect("toggled", self._on_bilingual_toggled)
         toolbar.append(self.bilingual_btn)
         self.append(toolbar)
+        self.reading_bar = Adw.WrapBox(child_spacing=10, line_spacing=4, visible=False,
+                                       css_classes=["reading-bar"])
+        self.prepend(self.reading_bar)
 
         # -- Search bar
         self.search_revealer = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN)
@@ -293,8 +344,10 @@ class TranscriptPanel(Gtk.Box):
                                            propagate_natural_height=False,
                                            child=self.cues_box, vexpand=True)
         scroll_ctrl = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
+        scroll_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         scroll_ctrl.connect("scroll", self._on_user_scrolled)
         self.scroller.add_controller(scroll_ctrl)
+        self.scroller.connect("map", lambda *_: self._queue_reflow())
         overlay.set_child(self.scroller)
 
         self.follow_btn = Gtk.Button(label=_("Acompanhar áudio"),
@@ -330,6 +383,47 @@ class TranscriptPanel(Gtk.Box):
 
     # -- public API called by NowPlayingView -----------------------------------------
 
+    def set_reading(self, reading: bool, compact: bool) -> None:
+        """Only change presentation. Keep the same cues, loop, filter and translations."""
+        self._wide = reading and not compact
+        for row in self._rows:
+            row.set_reading(reading, self._wide)
+        self._queue_reflow()
+        if reading == self._reading:
+            return
+        self._reading = reading
+        self.size_controls.set_visible(reading and self._view_mode == "transcript")
+        self.heading.set_visible(not reading)
+        if reading:
+            self.remove(self.header)
+            self.remove(self.toolbar)
+            self.reading_bar.append(self.toolbar)
+            self.reading_bar.append(self.header)
+        else:
+            self.reading_bar.remove(self.toolbar)
+            self.reading_bar.remove(self.header)
+            self.insert_child_after(self.header, self.reading_bar)
+            self.insert_child_after(self.toolbar, self.header)
+        self.reading_bar.set_visible(reading)
+        self._sync_size()
+
+    def _change_size(self, step: int) -> None:
+        size = self._reading_size + step
+        if size in range(len(self._SIZES)):
+            self.remember_scroll()
+            self._reading_size = size
+            self._sync_size()
+            self.db.set_setting("reading_text_size", size)
+            self._queue_reflow()
+
+    def _sync_size(self) -> None:
+        for name in self._SIZES:
+            self.cues_box.remove_css_class(name)
+        if self._reading:
+            self.cues_box.add_css_class(self._SIZES[self._reading_size])
+        self.smaller.set_sensitive(self._reading_size > 0)
+        self.larger.set_sensitive(self._reading_size < len(self._SIZES) - 1)
+
     def set_episode(self, episode: Episode | None) -> None:
         self._episode = episode
         self._loop_segment = None
@@ -353,8 +447,7 @@ class TranscriptPanel(Gtk.Box):
         if self._bilingual and self._segments:
             self._maybe_request_translations(self.playback.position)
         self._sync_controls()
-        if self._auto_follow:
-            GLib.timeout_add(120, self._scroll_active_deferred)
+        self._queue_reflow()
 
     def update_position(self, position: float) -> None:
         if self._episode is None or not self._segments:
@@ -441,6 +534,7 @@ class TranscriptPanel(Gtk.Box):
                         on_study=self._on_study_segment,
                         on_repeat=self._on_repeat_segment,
                     )
+                    row.set_reading(self._reading, self._wide)
                     self._rows.append(row)
                     self.cues_box.append(row)
                 self.update_position(self.playback.position)
@@ -463,6 +557,7 @@ class TranscriptPanel(Gtk.Box):
                 on_study=self._on_study_segment,
                 on_repeat=self._on_repeat_segment,
             )
+            row.set_reading(self._reading, self._wide)
             self._rows.append(row)
             self.cues_box.append(row)
 
@@ -567,7 +662,33 @@ class TranscriptPanel(Gtk.Box):
 
     # -- scrolling & follow ----------------------------------------------------------
 
+    def remember_scroll(self) -> None:
+        """Keep the line being studied in view when its wrapping changes."""
+        if self._auto_follow or not self.scroller.get_mapped():
+            return
+        top = self.scroller.get_vadjustment().get_value()
+        for row in self._rows:
+            ok, bounds = row.compute_bounds(self.cues_box)
+            if ok and bounds.get_y() + bounds.get_height() > top:
+                fraction = (top - bounds.get_y()) / max(1, bounds.get_height())
+                self._scroll_anchor = (row, fraction)
+                break
+
+    def _queue_reflow(self) -> None:
+        # A hidden panel will realign on map. Keep just one pending layout pass
+        # even while chunks arrive or the user taps the font buttons repeatedly.
+        if self._reflow_source:
+            GLib.source_remove(self._reflow_source)
+        self._reflow_source = GLib.timeout_add(100, self._scroll_active_deferred)
+
     def _scroll_active_deferred(self) -> bool:
+        self._reflow_source = 0
+        anchor, self._scroll_anchor = self._scroll_anchor, None
+        if anchor and not self._auto_follow and anchor[0].get_parent() is self.cues_box:
+            row, fraction = anchor
+            ok, bounds = row.compute_bounds(self.cues_box)
+            if ok:
+                self.scroller.get_vadjustment().set_value(bounds.get_y() + fraction * bounds.get_height())
         if self._auto_follow and 0 <= self._active_index < len(self._rows):
             pos = self.playback.position if self.playback else 0.0
             self._scroll_to_row(self._rows[self._active_index], position=pos, force=True)
@@ -603,8 +724,6 @@ class TranscriptPanel(Gtk.Box):
 
     def _scroll_to_row(self, row: _CueRow, *, position: float = 0.0, force: bool = True) -> None:
         if not row.get_mapped() or not self.cues_box.get_mapped():
-            if force:
-                GLib.timeout_add(100, self._scroll_active_deferred)
             return
         ok, rect = row.compute_bounds(self.cues_box)
         if not ok:
@@ -612,8 +731,6 @@ class TranscriptPanel(Gtk.Box):
         vadj = self.scroller.get_vadjustment()
         page = vadj.get_page_size()
         if page <= 0:
-            if force:
-                GLib.timeout_add(100, self._scroll_active_deferred)
             return
 
         # If the cue is taller than half the viewport, track the active line inside the cue!
@@ -649,6 +766,7 @@ class TranscriptPanel(Gtk.Box):
         if self._scroll_anim is not None:
             self._scroll_anim.pause()
             self._scroll_anim = None
+        self._scroll_anchor = None
         if self._auto_follow:
             self._auto_follow = False
             self.follow_btn.set_visible(True)
@@ -702,9 +820,11 @@ class TranscriptPanel(Gtk.Box):
                 button.set_active(False)
 
     def _on_bilingual_toggled(self, button: Gtk.ToggleButton) -> None:
+        self.remember_scroll()
         self._bilingual = button.get_active()
         for row in self._rows:
             row.set_bilingual(self._bilingual)
+        self._queue_reflow()
         if self._bilingual:
             self._maybe_request_translations(self.playback.position)
 
@@ -738,9 +858,11 @@ class TranscriptPanel(Gtk.Box):
     def _on_search_changed(self, entry: Gtk.SearchEntry) -> None:
         self._search_query = entry.get_text()
         self._reload_segments()
+        self._sync_controls()
 
     def _on_notebook_toggled(self, button: Gtk.ToggleButton) -> None:
         self._view_mode = "notebook" if button.get_active() else "transcript"
+        self.size_controls.set_visible(self._reading and self._view_mode == "transcript")
         self.body_stack.set_visible_child_name(self._view_mode)
         if self._view_mode == "notebook":
             self._rebuild_notebook()
@@ -857,7 +979,7 @@ class TranscriptPanel(Gtk.Box):
         ep_id = self._episode.id if self._episode else None
         notes = self.db.list_saved_study_notes(ep_id)
         practice = Gtk.Button(action_name="win.flashcards", css_classes=["pill", "review-link"],
-                              child=Adw.ButtonContent(icon_name="view-list-symbolic",
+                              child=Adw.ButtonContent(icon_name="view-list-symbolic", can_shrink=True,
                                                       label=_("Treinar com flashcards")),
                               tooltip_text=_("Revisar o caderno de todos os episódios"))
         tools = Gtk.Box(spacing=6)

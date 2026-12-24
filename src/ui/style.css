@@ -976,6 +976,123 @@ scale.now-playing-volume:focus-visible > trough > slider {
   padding: 24px 12px;
 }
 
+/* Expanded transcript. The standard player keeps its original type scale. */
+.reading-title .np-compact-header {
+  padding: 4px 8px;
+  background: transparent;
+}
+
+.reading-title .np-compact-header:hover {
+  background-color: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.reading-page {
+  padding: 12px 20px;
+  border-radius: 22px;
+  background-color: color-mix(in srgb, var(--card-bg-color) 90%, transparent);
+  box-shadow: 0 1px 2px alpha(black, 0.08), 0 10px 28px alpha(black, 0.1);
+}
+
+.reading-bar {
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.reading-size {
+  background-color: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 12px;
+  margin-right: 6px;
+}
+
+.reading-size button {
+  min-width: 30px;
+  min-height: 32px;
+  padding: 0 7px;
+  font-weight: 700;
+}
+
+.reading-size button:first-child {
+  font-size: 0.84em;
+}
+
+.reading-small { font-size: 1.08em; }
+.reading-medium { font-size: 1.28em; }
+.reading-large { font-size: 1.48em; }
+.reading-xl { font-size: 1.68em; }
+.reading-xxl { font-size: 1.88em; }
+
+.reading-page .transcript-list {
+  padding: 0 14px 64px 8px;
+}
+
+.reading-page .transcript-cue {
+  padding: 10px 20px 14px;
+}
+
+.reading-page .transcript-cue.past {
+  opacity: 0.8;
+}
+
+.reading-page .transcript-cue.active {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 13%, transparent);
+  box-shadow: inset 4px 0 0 var(--accent-bg-color);
+}
+
+.reading-page .transcript-time {
+  font-weight: 650;
+  font-size: 0.66em;
+}
+
+.reading-page .transcript-translation {
+  opacity: 0.78;
+  font-size: 0.82em;
+  margin: 0 0 5px;
+}
+
+.reading-page .transcript-text {
+  line-height: 1.45;
+}
+
+.reading-page .np-transport {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.reading-page .np-play {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+}
+
+.reading-controls {
+  margin-top: -2px;
+}
+
+.reading-controls .np-pill {
+  min-width: 48px;
+  min-height: 30px;
+  padding: 3px 8px;
+}
+
+.reading-page .now-playing-progress {
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  padding-top: 4px;
+}
+
+.now-playing-sheet.compact .reading-page {
+  padding: 8px;
+  border-radius: 16px;
+}
+
+.now-playing-sheet.compact .reading-page .transcript-list {
+  padding: 0 4px 52px;
+}
+
+.now-playing-sheet.compact .reading-page .transcript-cue {
+  padding: 6px 10px 10px;
+}
+
 .study-popover-body {
   padding: 10px 12px;
 }

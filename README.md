@@ -72,7 +72,20 @@ O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/
 [sincronizar seus podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-sync) e
 [adicionar um podcast pelo feed RSS](https://euvinicios.github.io/Linux-Podcast/#guia-rss).
 
-### Estudar inglês com podcasts · 0.10.0
+### Modo leitura · 0.12.0
+
+Abra **Em Reprodução → Transcrição e Estudo** e clique em **Modo leitura**.
+O texto passa a ocupar o centro da janela e os controles de áudio ficam à vista.
+Escolha entre cinco tamanhos com **A−** e **A+**. A escolha fica salva neste dispositivo.
+
+Clique na frase para ouvi-la de novo. Ative **Bilíngue** para ler a tradução ou
+role a transcrição para rever um trecho. Clique em **Acompanhar áudio** para
+retomar a rolagem sincronizada. **Voltar ao player** restaura a visualização
+padrão sem interromper a reprodução.
+
+<img src="data/screenshots/reading.png" width="800" alt="Modo leitura com a frase em destaque, tradução e controles de áudio">
+
+### Estudar inglês com podcasts
 
 Na transcrição, abra o dicionário de uma frase e escolha **Salvar no caderno**. O PodFlow cria
 cartões localmente a partir das notas antigas e novas, com as traduções e explicações disponíveis.

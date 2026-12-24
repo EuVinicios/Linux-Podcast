@@ -729,5 +729,10 @@
   "Rotina sugerida": "Suggested routine",
   "Saldo insuficiente no OpenRouter.": "Insufficient OpenRouter credits.",
   "Seu limite já é de {n} por dia.": "Your limit is already {n} per day.",
-  "Contexto": "Context"
+  "Contexto": "Context",
+  "Modo leitura": "Reading mode",
+  "Ampliar transcrição": "Expand transcript",
+  "Voltar ao player": "Back to player",
+  "Diminuir texto": "Decrease text size",
+  "Aumentar texto": "Increase text size"
 }

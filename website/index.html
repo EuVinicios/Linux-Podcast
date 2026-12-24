@@ -46,7 +46,7 @@
           </p>
           <div class="actions">
             <a class="button" href="#instalar">Instalar o PodFlow</a>
-            <a class="button ghost" href="#guia-ingles">Estudar inglês</a>
+            <a class="button ghost" href="#transcricao">Conhecer o Modo leitura</a>
           </div>
           <ul class="pills" aria-label="Destaques">
             <li>Português, English, Español</li>
@@ -61,11 +61,40 @@
       </div>
     </section>
 
-    <section id="guia-ingles" class="section tinted">
+    <section id="transcricao" class="section tinted">
+      <div class="wrap split">
+        <div>
+          <p><a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.12.0">Novidade no PodFlow 0.12.0</a></p>
+          <h2>Mais espaço para ler enquanto ouve</h2>
+          <p>Na tela <strong>Em Reprodução</strong>, abra <strong>Transcrição e Estudo</strong> e clique em <strong>Modo leitura</strong>. A frase que você ouve ganha destaque. Os controles de áudio ficam sempre à vista.</p>
+          <ul class="checks">
+            <li>Use <strong>A−</strong> e <strong>A+</strong> para escolher entre cinco tamanhos de texto.</li>
+            <li>Clique em uma frase para ouvi-la de novo. Ative <strong>Bilíngue</strong> para conferir a tradução logo abaixo.</li>
+            <li>Role para rever um trecho e clique em <strong>Acompanhar áudio</strong> para voltar à frase que está tocando.</li>
+          </ul>
+          <p><strong>Voltar ao player</strong> restaura o painel padrão sem interromper o áudio. Transcrições do feed RSS são gratuitas. <a href="#guia-ia">Saiba como usar a tradução e os recursos de IA</a>.</p>
+        </div>
+        <fieldset class="player-preview">
+          <legend>Compare as duas visualizações</legend>
+          <input type="radio" name="view" id="standard-view"><label for="standard-view">Player padrão</label>
+          <input type="radio" name="view" id="reading-view" checked><label for="reading-view">Modo leitura</label>
+          <picture class="shot standard">
+            <source srcset="screenshots/player.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/player-light.png" alt="Capa do episódio e controles à esquerda da transcrição" width="1270" height="810" loading="lazy">
+          </picture>
+          <picture class="shot reading">
+            <source srcset="screenshots/reading.png" media="(prefers-color-scheme: dark)">
+            <img src="screenshots/reading-light.png" alt="Transcrição ampliada com a frase em inglês destacada, tradução abaixo e controles de áudio no rodapé" width="1270" height="810" loading="lazy">
+          </picture>
+        </fieldset>
+      </div>
+    </section>
+
+    <section id="guia-ingles" class="section">
       <div class="wrap split">
         <div>
           <h2>Estude inglês com seus podcasts</h2>
-          <p>No <a href="https://github.com/EuVinicios/Linux-Podcast/releases/tag/v0.10.0">PodFlow 0.10.0</a>, abra <strong>Estudos → Inglês</strong> na barra lateral. Veja o painel do dia e o histórico dos últimos 7 dias ou clique em <strong>Começar treino</strong> para ir direto à <a href="#guia-flashcards">revisão espaçada</a>.</p>
+          <p>Abra <strong>Estudos → Inglês</strong> na barra lateral. Veja o painel do dia e o histórico dos últimos 7 dias ou clique em <strong>Começar treino</strong> para ir direto à <a href="#guia-flashcards">revisão espaçada</a>.</p>
           <ul class="checks">
             <li><strong>Caderno</strong>: filtre por podcast e abra uma <a href="#guia-ia">anotação salva</a>. Para tocar o episódio no instante da frase, clique em <strong>Ouvir a partir daqui</strong>.</li>
             <li><strong>Flashcards</strong>: busque uma expressão ou o texto do verso e filtre por podcast e estado do cartão. A <strong>Prática livre</strong> embaralha os cartões filtrados sem alterar a agenda. Você também pode praticar uma única anotação ou um cartão específico.</li>
@@ -81,7 +110,7 @@
       </div>
     </section>
 
-    <section id="recursos" class="section">
+    <section id="recursos" class="section tinted">
       <div class="wrap">
         <h2>Tudo o que um bom app de podcasts precisa</h2>
         <p class="section-lead">Inspirado na curadoria do Apple Podcasts no Brasil e desenhado com as diretrizes do GNOME.</p>
@@ -120,24 +149,6 @@
       </div>
     </section>
 
-    <section id="transcricao" class="section tinted">
-      <div class="wrap split">
-        <div>
-          <h2>Ouça e leia frase por frase</h2>
-          <p>Abra a transcrição na tela Em Reprodução. Se o podcast oferecer uma transcrição no feed RSS, você pode consultá-la sem conta nem chave de IA.</p>
-          <ul class="checks">
-            <li>Com uma transcrição cronometrada, acompanhe o áudio, clique em uma frase para pular até ela ou repita o trecho em loop.</li>
-            <li>No modo <strong>Bilíngue</strong>, a tradução aparece logo abaixo de cada trecho, e as palavras com marcação de tempo são destacadas conforme o áudio avança.</li>
-            <li>Busque palavras na transcrição e guarde expressões, traduções e dicas de gramática no Caderno de estudos para revisar na <a href="#guia-ingles">área Inglês</a>.</li>
-          </ul>
-          <p><a href="#guia-ia">Como configurar a IA e usar o modo estudo</a></p>
-        </div>
-        <picture class="shot">
-          <img src="screenshots/study.png" alt="Tela Em Reprodução com frases em inglês, tradução em português e destaque da palavra falada" width="1270" height="810" loading="lazy">
-        </picture>
-      </div>
-    </section>
-
     <section id="sincronizacao" class="section">
       <div class="wrap split">
         <div>
@@ -165,7 +176,7 @@
       <div class="wrap">
         <h2>Como usar o PodFlow</h2>
         <p><a href="guide.html" lang="en" hreflang="en">Guide in English</a> · <a href="guia-es.html" lang="es" hreflang="es">Guía en español</a></p>
-        <p>Novidade da versão 0.10.0: <a href="#guia-ingles">estude inglês com seus podcasts e exporte cartões para o Anki</a>.</p>
+        <p>Na versão 0.12.0, <a href="#transcricao">acompanhe o áudio no Modo leitura</a> e <a href="#guia-ingles">estude as frases que você salvou</a>.</p>
         <div class="grid">
           <article id="guia-ia" class="card">
             <h3>Transcrição e estudo com IA</h3>

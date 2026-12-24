@@ -34,6 +34,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--light", action="store_true", help="force the light style")
     parser.add_argument("--narrow", action="store_true", help="also capture a phone-sized layout")
     parser.add_argument("--flashcards", action="store_true", help="only capture the review dialog")
+    parser.add_argument("--reading", action="store_true", help="show both transcript layouts offline")
     parser.add_argument("--english", action="store_true", help="show the global notebook with synthetic data")
     parser.add_argument("--smoke", action="store_true",
                         help="offline smoke test: visit every screen, write nothing")
@@ -42,7 +43,7 @@ def parse_args() -> argparse.Namespace:
 
 
 ARGS = parse_args()
-if ARGS.smoke or ARGS.english:
+if ARGS.smoke or ARGS.english or ARGS.reading:
     _tmp = tempfile.mkdtemp(prefix="podflow-smoke-")
     os.environ["XDG_DATA_HOME"] = os.path.join(_tmp, "data")
     os.environ["XDG_CACHE_HOME"] = os.path.join(_tmp, "cache")
@@ -150,9 +151,16 @@ class Director:
 
     def open_study_demo(self) -> None:
         """Show the study panel with sample text and locally cached translations."""
-        podcast = Podcast("demo:study", "Inglês em Contexto", accent_color="#6a40b0")
+        self.win.banner.set_revealed(False)
+        language = current_language()
+        show, title = {
+            "pt_BR": ("Inglês em Contexto", "Como treinar a escuta no dia a dia"),
+            "en": ("English in Context", "Everyday listening practice"),
+            "es": ("Inglés en Contexto", "Cómo practicar la escucha a diario"),
+        }[language]
+        podcast = Podcast("demo:study", show, accent_color="#4359a1")
         episode = Episode(make_episode_id(podcast.id, guid="demo-study-1"), podcast.id,
-                          "Inglês em pequenas doses", duration=480)
+                          title, duration=480)
         self.app.db.upsert_podcast(podcast)
         self.app.db.upsert_episodes(podcast.id, [episode])
 
@@ -166,22 +174,46 @@ class Director:
             ("Try saying it again at your own pace. Notice which words stand out.",
              ["Tente repetir no seu ritmo.", "Perceba quais palavras se destacam."]),
         ]
+        if ARGS.reading:
+            # Short timed cues like those in a podcast RSS transcript.
+            script = [
+                ("What do you pay attention to first when you listen to a story?",
+                 "Quando você ouve uma história, em que presta atenção primeiro?",
+                 "Cuando escuchas una historia, ¿en qué te fijas primero?"),
+                ("You might catch a few words and miss the rest.",
+                 "Talvez você entenda algumas palavras e perca o resto.",
+                 "Puede que entiendas algunas palabras y te pierdas el resto."),
+                ("Try to pick up the main idea before you worry about the details.",
+                 "Tente captar a ideia principal antes de se preocupar com os detalhes.",
+                 "Intenta captar la idea principal antes de preocuparte por los detalles."),
+                ("Then go back and listen for a phrase you could use in a conversation.",
+                 "Depois, volte e procure ouvir uma frase que usaria numa conversa.",
+                 "Después, vuelve atrás y escucha una frase que usarías en una conversación."),
+                ("Say it out loud and notice which words stand out.",
+                 "Diga em voz alta e perceba quais palavras se destacam.",
+                 "Repítela en voz alta y fíjate en qué palabras destacan."),
+                ("It will sound familiar the next time you hear it.",
+                 "Na próxima vez que ouvir a frase, ela vai soar familiar.",
+                 "La próxima vez que oigas la frase, te sonará familiar."),
+            ]
+            script = [(text, [es if language == "es" else pt]) for text, pt, es in script]
         segments = []
         translations = []
         for index, (text, parts) in enumerate(script):
-            start = index * 8.0
+            start = index * 8.0 + (120 if ARGS.reading else 0)
             tokens = text.split()
             interval = 7.0 / len(tokens)
             words = [TranscriptWord(token, start + i * interval, start + (i + 1) * interval)
                      for i, token in enumerate(tokens)]
-            segment = TranscriptSegment(start, start + 7.0, text, words=words, source="demo")
+            segment = TranscriptSegment(start, start + 7.0, text, words=words,
+                                        source="rss" if ARGS.reading else "demo")
             assert len(split_translation_phrases(text)) == len(parts)
             segments.append(segment)
             translations.append((segment, parts))
         self.app.db.save_transcript_segments(episode.id, segments, replace=True)
         self.app.db.save_bilingual_translations(episode.id, translations)
         episode = self.app.db.get_episode(episode.id)
-        episode.position = 9
+        episode.position = 138 if ARGS.reading else 9
         self.app.playback.cue(episode)
         self.win.open_now_playing()
         self.win.now_playing.transcript_button.set_active(True)
@@ -261,8 +293,22 @@ def start(app: PodFlowApplication) -> None:
         d.add("captura rotina", lambda: d.shot("plan"), 0.2)
         d.run()
         return
+    if ARGS.reading or ARGS.smoke:
+        player = d.win.now_playing
+        d.add("transcrição de exemplo", d.open_study_demo, 0.7)
+        d.add("painel original", lambda: d.shot("study"), 0.1)
+        d.add("modo leitura", lambda: player.reading_button.set_active(True), 0.8)
+        d.add("captura leitura", lambda: d.shot("reading"), 0.1)
+        d.add("aumentar texto", lambda: player.transcript_panel.larger.emit("clicked"), 0.5)
+        d.add("texto ampliado", lambda: d.shot("reading-large"), 0.1)
+        d.add("voltar ao player", lambda: player.reading_button.set_active(False), 0.6)
+        d.add("painel restaurado", lambda: d.shot("restored"), 0.1)
+        if ARGS.reading:
+            d.run()
+            return
     if ARGS.flashcards or ARGS.smoke:
-        d.add("transcrição de exemplo", d.open_study_demo, 0.5)
+        if not ARGS.smoke:
+            d.add("transcrição de exemplo", d.open_study_demo, 0.5)
         d.add("treino do caderno", d.open_flashcards, 0.5)
         d.add("captura rotina", lambda: d.shot("routine"), 0.1)
         d.add("abrir cartão", lambda: d.win.get_visible_dialog()._next(), 0.4)

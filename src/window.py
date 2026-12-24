@@ -176,6 +176,7 @@ class PodFlowWindow(Adw.ApplicationWindow):
             show_drag_handle=True,
             can_open=False,
         )
+        self.now_playing_sheet.connect("notify::open", self._on_sheet_open_changed)
         self.toast_overlay.set_child(self.now_playing_sheet)
         self.set_content(self.toast_overlay)
 
@@ -403,6 +404,10 @@ class PodFlowWindow(Adw.ApplicationWindow):
         current = self.app.playback.current
         if current is not None:
             self.open_podcast(current.podcast_id)
+
+    def _on_sheet_open_changed(self, sheet, _pspec) -> None:
+        if not sheet.get_open():
+            self.now_playing.reading_button.set_active(False)
 
     def open_now_playing(self) -> None:
         if self.app.playback.current is not None:

@@ -4,6 +4,12 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.12.0] - 2026-12-24
+
+- Na tela **Em Reprodução → Transcrição e Estudo**, selecione **Modo leitura** para ampliar o texto. A frase em destaque acompanha o áudio e os controles de reprodução ficam sempre à vista.
+- Ajuste o texto com **A−** e **A+**. O PodFlow guarda o tamanho neste dispositivo e mantém o painel original como padrão.
+- Role para rever uma frase e use **Acompanhar áudio** para retomar a leitura sincronizada. **Voltar ao player** preserva a busca, a tradução bilíngue, a repetição e a posição do áudio.
+
 ## [0.11.0] - 2026-12-21
 
 - Os cartões aproveitam o espaço da janela e mantêm o progresso e as opções de resposta à vista.
