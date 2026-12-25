@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import re
+from bisect import bisect_left
+from itertools import accumulate
 from typing import Any
 
 from ..models import TranscriptSegment, TranscriptWord
+from ..utils.text import split_translation_phrases
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _VOICE_RE = re.compile(r"<v(?:\.[^>\s]+)*\s+([^>]+)>", re.I)
@@ -101,143 +105,178 @@ def parse_vtt_or_srt(text: str, *, source: str = "rss") -> list[TranscriptSegmen
 
 
 def _float(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
+    if isinstance(value, bool):
         return default
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number if math.isfinite(number) else default
+
+
+def first_duration(*values: Any) -> float:
+    """Pick the first usable duration; providers sometimes send zero or NaN."""
+    for value in values:
+        seconds = _float(value)
+        if seconds > 0:
+            return seconds
+    return 0.0
+
+
+def _read_words(raw: Any, limit: float) -> tuple[list[TranscriptWord], str]:
+    """Keep untimed tokens in the fallback text, not in the highlight timings."""
+    words: list[TranscriptWord] = []
+    tokens: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            token = str(item.get("word") or item.get("text") or "").strip()
+            if not token:
+                continue
+            tokens.append(token)
+            start = _float(item.get("start"), -1.0)
+            end = _float(item.get("end"), -1.0)
+            if limit:
+                end = min(end, limit)
+            if 0 <= start < end:
+                words.append(TranscriptWord(token, start, end))
+    words.sort(key=lambda w: w.start)
+    if len(words) == len(tokens):
+        tokens = [w.word for w in words]
+    return words, re.sub(r"\s+([.,!?;:])", r"\1", " ".join(tokens))
 
 
 def parse_json_transcript(payload: Any, *, offset: float = 0.0,
-                          source: str = "rss") -> list[TranscriptSegment]:
+                          source: str = "rss", duration: float = 0.0) -> list[TranscriptSegment]:
     """Parse Podcasting 2.0 JSON transcript or OpenAI/OpenRouter verbose_json."""
     if isinstance(payload, (bytes, bytearray)):
         payload = json.loads(payload.decode("utf-8", errors="replace"))
     elif isinstance(payload, str):
         payload = json.loads(payload)
 
-    segments_raw: list[dict[str, Any]] = []
-    top_words_raw: list[dict[str, Any]] = []
+    data = payload if isinstance(payload, dict) else {}
+    raw = payload if isinstance(payload, list) else data.get("segments")
+    if not isinstance(raw, list):
+        raw = data.get("results")
+    items = [item for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
+    usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    # Only the actual WAV gives a hard limit. RSS episode metadata and billed
+    # seconds can be approximate and must not truncate valid timestamps.
+    limit = first_duration(duration) if source == "openrouter" else 0.0
+    top_words, words_text = _read_words(data.get("words"), limit)
+    duration = first_duration(duration, data.get("duration"), usage.get("seconds"),
+                              top_words[-1].end if top_words else 0.0)
+    word_starts = [w.start for w in top_words]
+    plain = str(data.get("text") or "").strip()
 
-    if isinstance(payload, list):
-        segments_raw = [item for item in payload if isinstance(item, dict)]
-    elif isinstance(payload, dict):
-        if isinstance(payload.get("segments"), list):
-            segments_raw = [item for item in payload["segments"] if isinstance(item, dict)]
-        elif isinstance(payload.get("results"), list):
-            segments_raw = [item for item in payload["results"] if isinstance(item, dict)]
-        if isinstance(payload.get("words"), list):
-            top_words_raw = [item for item in payload["words"] if isinstance(item, dict)]
-
-    top_words: list[TranscriptWord] = []
-    for item in top_words_raw:
-        word_text = str(item.get("word") or item.get("text") or "").strip()
-        if not word_text:
-            continue
-        w_start = _float(item.get("start"), -1.0)
-        w_end = _float(item.get("end"), w_start)
-        if w_start < 0:
-            continue
-        top_words.append(TranscriptWord(
-            word=word_text,
-            start=round(offset + w_start, 3),
-            end=round(offset + max(w_end, w_start), 3),
-        ))
-
+    # Work entirely in clip time. In particular, a missing end is relative to
+    # the local start, not to an already offset playback position.
     segments: list[TranscriptSegment] = []
-    for item in segments_raw:
+    for i, item in enumerate(items):
+        words, tokens = _read_words(item.get("words"), limit)
         raw_text = str(item.get("body") or item.get("text") or "").strip()
         if not raw_text:
-            continue
+            raw_text = plain if len(items) == 1 and plain else tokens
         cleaned = re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub("", raw_text))).strip()
         if not cleaned:
             continue
-        start = _float(item.get("startTime", item.get("start")), 0.0) + offset
-        end = _float(item.get("endTime", item.get("end")), start + 2.0) + offset
-        if end < start:
-            end = start + 0.2
+        complete = bool(words) and _words_match(cleaned.split(), words)
+        start = _float(item.get("startTime", item.get("start")), -1.0)
+        if start < 0 or (limit and start >= limit):
+            start = words[0].start if complete else (segments[-1].end if segments else 0.0)
+        if limit and start >= limit:
+            # No audio remains for an extra cue. Keep the trailing text rather
+            # than creating a zero-length cue beyond the end of the slice.
+            segments[-1].text += " " + cleaned
+            continue
+        following = items[i + 1] if i + 1 < len(items) else {}
+        next_start = _float(following.get("startTime", following.get("start")))
+        end = _float(item.get("endTime", item.get("end")))
+        if end <= start:
+            # A partial list may stop well before the final spoken sentence.
+            end = words[-1].end if complete else next_start
+            if end <= start:
+                span = (duration - start) / (len(items) - i) if duration > start else 2.0
+                end = start + span
+                if words:
+                    end = max(end, words[-1].end)
+        if limit:
+            end = min(end, limit)
+        if top_words and not complete:
+            # Half-open intervals avoid attaching a boundary word to both cues.
+            until = next_start if start < next_start < end else end
+            shared = top_words[bisect_left(word_starts, start):bisect_left(word_starts, until)]
+            if not words or (len(shared) > len(words) and _words_match(cleaned.split(), shared)):
+                words = shared
         speaker = str(item.get("speaker") or "").strip()
-
-        seg_words: list[TranscriptWord] = []
-        if isinstance(item.get("words"), list):
-            for w in item["words"]:
-                if not isinstance(w, dict):
-                    continue
-                w_text = str(w.get("word") or w.get("text") or "").strip()
-                if not w_text:
-                    continue
-                ws = _float(w.get("start"), start - offset) + offset
-                we = _float(w.get("end"), ws - offset) + offset
-                seg_words.append(TranscriptWord(word=w_text, start=round(ws, 3),
-                                                end=round(max(we, ws), 3)))
-        elif top_words:
-            seg_words = [w for w in top_words if start - 0.15 <= w.start <= end + 0.15]
-
-        if seg_words and (len(seg_words) > 20 or (end - start) > 12.0 or len(cleaned) > 160):
-            segments.extend(_group_words_into_segments(seg_words, speaker=speaker, source=source))
-        elif not seg_words and ((end - start) > 14.0 or len(cleaned) > 220):
-            segments.extend(split_plain_text(cleaned, start_offset=start,
-                                             duration=max(end - start, 1.0),
+        cue = TranscriptSegment(start, end, cleaned, speaker=speaker, words=words, source=source)
+        if words:
+            segments.extend(_group_words_into_segments(cue))
+        elif end - start > 14.0 or len(cleaned) > 220:
+            segments.extend(split_plain_text(cleaned, start_offset=start, duration=end - start,
                                              speaker=speaker, source=source))
         else:
-            segments.append(TranscriptSegment(
-                start=round(start, 3),
-                end=round(end, 3),
-                text=cleaned,
-                speaker=speaker,
-                words=seg_words,
-                source=source,
-            ))
+            segments.append(cue)
 
-    # Fallback when payload only contains top-level `text` (non-verbose STT response)
-    if not segments and isinstance(payload, dict):
-        plain = str(payload.get("text") or "").strip()
-        if plain:
-            duration = _float(payload.get("duration"), 0.0)
-            if not duration and isinstance(payload.get("usage"), dict):
-                duration = _float(payload["usage"].get("seconds"), 0.0)
-            if top_words:
-                segments = _group_words_into_segments(top_words, source=source)
-            else:
-                segments = split_plain_text(plain, start_offset=offset,
-                                            duration=duration or 30.0, source=source)
+    if not segments:
+        text = plain or words_text
+        if top_words:
+            cue = TranscriptSegment(0.0, duration, text, words=top_words, source=source)
+            segments = _group_words_into_segments(cue, words_only=True)
+        else:
+            segments = split_plain_text(text, duration=duration or 30.0, source=source)
 
+    offset = _float(offset)
+    for seg in segments:
+        seg.start = round(offset + seg.start, 3)
+        seg.end = round(offset + seg.end, 3)
+        seg.words = [TranscriptWord(w.word, round(offset + w.start, 3), round(offset + w.end, 3))
+                     for w in seg.words]
     segments.sort(key=lambda s: s.start)
     return segments
 
 
-def _group_words_into_segments(words: list[TranscriptWord], *,
-                               speaker: str = "",
-                               source: str = "openrouter") -> list[TranscriptSegment]:
-    """Group word-level timestamps into natural readable sentences/phrases."""
+def _words_match(tokens: list[str], words: list[TranscriptWord]) -> bool:
+    return len(tokens) == len(words) and all(
+        re.sub(r"\W", "", token).casefold() == re.sub(r"\W", "", word.word).casefold()
+        for token, word in zip(tokens, words))
+
+
+def _group_words_into_segments(cue: TranscriptSegment, *,
+                               words_only: bool = False) -> list[TranscriptSegment]:
+    """Split only when word boundaries map safely onto the supplied text."""
+    tokens = cue.text.split()
+    words = cue.words
+    if not _words_match(tokens, words):
+        # Partial word lists are still useful for highlighting. They are not a
+        # replacement for the transcript (or a reliable basis for cutting it).
+        return [cue]
+
+    phrases = split_translation_phrases(cue.text, clauses=False)
+    breaks = set(accumulate(len(phrase.split()) for phrase in phrases))
+    breaks.add(len(words))
     segments: list[TranscriptSegment] = []
-    bucket: list[TranscriptWord] = []
-    for word in words:
-        bucket.append(word)
-        elapsed = bucket[-1].end - bucket[0].start
-        ends_sentence = word.word.rstrip('"\'”’)]').endswith((".", "!", "?"))
-        ends_clause = word.word.rstrip('"\'”’)]').endswith((",", ";", ":", "—"))
-        if ((ends_sentence and len(bucket) >= 5)
-                or (ends_clause and (len(bucket) >= 14 or elapsed >= 6.5))
-                or len(bucket) >= 22
-                or elapsed >= 9.0):
-            segments.append(TranscriptSegment(
-                start=bucket[0].start,
-                end=max(bucket[-1].end, bucket[0].start + 0.2),
-                text=" ".join(w.word for w in bucket),
-                speaker=speaker,
-                words=list(bucket),
-                source=source,
-            ))
-            bucket = []
-    if bucket:
+    first = 0
+    for i, word in enumerate(words, 1):
+        pause = i < len(words) and words[i].start - word.end >= 1.0
+        if i not in breaks and not pause:
+            if i - first < 22 and word.end - words[first].start < 9.0:
+                continue
+            # Prefer an imminent phrase boundary to a short, orphaned tail.
+            if any(i + n in breaks for n in (1, 2, 3)):
+                continue
+        if first == 0 and i == len(words) and not words_only:
+            return [cue]  # Preserve the provider's explicit short-cue timestamps.
         segments.append(TranscriptSegment(
-            start=bucket[0].start,
-            end=max(bucket[-1].end, bucket[0].start + 0.2),
-            text=" ".join(w.word for w in bucket),
-            speaker=speaker,
-            words=list(bucket),
-            source=source,
+            start=words[first].start,
+            end=word.end,
+            text=" ".join(tokens[first:i]),
+            speaker=cue.speaker,
+            words=words[first:i],
+            source=cue.source,
         ))
+        first = i
     return segments
 
 
@@ -247,19 +286,19 @@ def split_plain_text(text: str, *, start_offset: float = 0.0, duration: float = 
     text = text.lstrip("\ufeff").strip()
     if not text:
         return []
-    # Split into sentences/paragraphs of reasonable study length
-    raw_parts = re.split(r"(?<=[.!?])\s+|\n{2,}", text)
-    parts = [re.sub(r"\s+", " ", part).strip() for part in raw_parts if part.strip()]
+    parts = [phrase for paragraph in re.split(r"\n{2,}", text)
+             for phrase in split_translation_phrases(re.sub(r"\s+", " ", paragraph))]
     if not parts:
         return []
 
     total_chars = sum(len(p) for p in parts) or 1
-    total_dur = max(float(duration or 0.0), len(parts) * 3.0)
-    cursor = start_offset
+    total_dur = first_duration(duration) or len(parts) * 3.0
+    cursor = start_offset = _float(start_offset)
+    chars = 0
     segments: list[TranscriptSegment] = []
     for part in parts:
-        span = total_dur * (len(part) / total_chars)
-        end = cursor + max(span, 0.5)
+        chars += len(part)
+        end = start_offset + total_dur * (chars / total_chars)
         segments.append(TranscriptSegment(
             start=round(cursor, 3),
             end=round(end, 3),
@@ -281,7 +320,7 @@ def parse_transcript(data: bytes, mime_type: str = "", url: str = "",
 
     if mime == "application/json" or lower_url.endswith(".json") or stripped.startswith(("{", "[")):
         try:
-            return parse_json_transcript(stripped, source=source)
+            return parse_json_transcript(stripped, source=source, duration=duration)
         except ValueError:
             pass
 

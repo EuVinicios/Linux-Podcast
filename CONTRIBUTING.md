@@ -4,7 +4,7 @@ Obrigado pelo interesse! Relatos de problemas, ideias e código são bem-vindos.
 
 ## Relatando um problema
 
-Abra uma [issue](https://github.com/EuVinicios/Linux-Podcast/issues) com:
+Abra uma [issue](https://github.com/EuVinicios/PodFlow/issues) com:
 
 - a versão (`podflow --version`) e a forma de instalação (snap, `.deb`, Flatpak ou código-fonte);
 - a distribuição e a versão do GNOME;
@@ -17,8 +17,8 @@ Abra uma [issue](https://github.com/EuVinicios/Linux-Podcast/issues) com:
 sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-graphene-1.0 \
   gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gir1.2-secret-1 \
   gstreamer1.0-plugins-good gstreamer1.0-libav xvfb dbus-x11
-git clone https://github.com/EuVinicios/Linux-Podcast.git
-cd Linux-Podcast
+git clone https://github.com/EuVinicios/PodFlow.git
+cd PodFlow
 make run
 ```
 

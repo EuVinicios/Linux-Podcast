@@ -4,10 +4,10 @@ name: podflow
 adopt-info: podflow
 icon: data/icons/hicolor/scalable/apps/io.github.euvinicios.PodFlow.svg
 license: GPL-3.0-or-later
-website: https://euvinicios.github.io/Linux-Podcast/
-source-code: https://github.com/EuVinicios/Linux-Podcast
-issues: https://github.com/EuVinicios/Linux-Podcast/issues
-contact: https://github.com/EuVinicios/Linux-Podcast/issues
+website: https://euvinicios.github.io/PodFlow/
+source-code: https://github.com/EuVinicios/PodFlow
+issues: https://github.com/EuVinicios/PodFlow/issues
+contact: https://github.com/EuVinicios/PodFlow/issues
 base: core26
 grade: stable
 confinement: strict

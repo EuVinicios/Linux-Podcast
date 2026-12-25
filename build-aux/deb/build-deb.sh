@@ -19,7 +19,7 @@ install -m644 build-aux/deb/copyright "$DOC/copyright"
 {
     echo "$PACKAGE ($VERSION) unstable; urgency=medium"
     echo
-    echo "  * Release $VERSION. See https://github.com/EuVinicios/Linux-Podcast/releases"
+    echo "  * Release $VERSION. See https://github.com/EuVinicios/PodFlow/releases"
     echo
     echo " -- EuVinicios <EuVinicios@users.noreply.github.com>  $(date -R)"
 } | gzip -9n > "$DOC/changelog.gz"
@@ -39,7 +39,7 @@ Depends: python3 (>= 3.11), python3-gi (>= 3.50), gir1.2-glib-2.0, gir1.2-gtk-4.
 Recommends: gir1.2-secret-1, gstreamer1.0-libav, gstreamer1.0-pipewire | gstreamer1.0-pulseaudio
 Section: sound
 Priority: optional
-Homepage: https://euvinicios.github.io/Linux-Podcast/
+Homepage: https://euvinicios.github.io/PodFlow/
 Description: native GNOME podcast player with Brazilian charts
  PodFlow is a podcast app for GNOME built with GTK 4 and Libadwaita,
  inspired by the curation of Apple Podcasts in Brazil: top podcasts and

@@ -10,7 +10,7 @@ from gi.repository import Adw, Gtk
 
 from src.core.database import Database
 from src.core.player import PlayerState
-from src.models import Episode, TranscriptSegment
+from src.models import Episode, TranscriptSegment, TranscriptWord
 from src.ui.components.now_playing import NowPlayingView
 from src.ui.components.transcript_panel import TranscriptPanel
 from tests.helpers import run_until
@@ -48,6 +48,45 @@ class ReadingTests(unittest.TestCase):
         self.assertFalse(self.view.reading_button.get_visible())
         self.view.transcript_button.set_active(True)
         self.assertTrue(run_until(lambda: self.panel.scroller.get_width() > 0))
+
+    def test_partial_word_timings_never_replace_the_sentence(self):
+        text = "Você & eu ouvimos juntos. O final também!"
+        seg = TranscriptSegment(48, 54, text, words=[
+            TranscriptWord("eu", 49, 49.3), TranscriptWord("FINAL", 52, 52.5)],
+            translation="You and I listened together. The end too!",
+            translation_parts=["You and I listened together.", "The end too!"])
+        self.manager.segments_for.return_value = [seg]
+        panel = self.panel
+        panel._on_segments_updated(None, "ep")
+        row = panel._rows[0]
+        self.assertEqual(row.text_label.get_text(), text)
+        self.assertIn("foreground", row.text_label.get_label())
+        self.assertEqual(row.phrase_word_location(52.2)[1], len("Você & eu ouvimos juntos. O ".encode()))
+        self.view.reading_button.set_active(True)
+        panel.bilingual_btn.set_active(True)
+        panel.update_position(52.2)
+        labels = [lbl for lbl, _ in row._phrase_labels]
+        self.assertEqual(" ".join(lbl.get_text() for lbl in labels), text)
+        self.assertIn("foreground", labels[-1].get_label())
+        panel.bilingual_btn.set_active(False)
+        self.assertEqual(row.text_label.get_text(), text)
+
+    def test_gaps_overlapping_cues_seeks_and_updated_end(self):
+        self.manager.segments_for.return_value = [TranscriptSegment(48, 52, "First"),
+                                                  TranscriptSegment(49, 50, "Aside"),
+                                                  TranscriptSegment(80, 84, "Next")]
+        panel = self.panel
+        panel._on_segments_updated(None, "ep")
+        for position, expected in [(47.9, -1), (48, 0), (48.99, 0), (49, 1), (50, 0),
+                                   (52, -1), (79.99, -1), (80, 2), (200, -1), (48, 0)]:
+            panel.update_position(position)
+            self.assertEqual(panel._active_index, expected, position)
+            self.assertEqual(sum(row._active for row in panel._rows), int(expected >= 0))
+        self.manager.segments_for.return_value = [TranscriptSegment(48, 57, "First")]
+        panel._on_segments_updated(None, "ep")
+        panel.update_position(55)
+        self.assertTrue(panel._rows[0]._active)
+        self.assertEqual(panel._rows[0].segment.end, 57)
 
     def test_switch_preserves_study_and_playback(self):
         view, panel = self.view, self.panel

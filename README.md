@@ -10,13 +10,13 @@ App nativo para Linux feito com GTK 4, Libadwaita e GStreamer, inspirado na cura
 Apple Podcasts Brasil ([/charts](https://podcasts.apple.com/br/charts) e
 [/new](https://podcasts.apple.com/br/new)) e adaptado às diretrizes de design do GNOME.
 
-**[Site](https://euvinicios.github.io/Linux-Podcast/)** ·
-**[Baixar](https://github.com/EuVinicios/Linux-Podcast/releases/latest)** ·
-**[Relatar um problema](https://github.com/EuVinicios/Linux-Podcast/issues)**
+**[Site](https://euvinicios.github.io/PodFlow/)** ·
+**[Baixar](https://github.com/EuVinicios/PodFlow/releases/latest)** ·
+**[Relatar um problema](https://github.com/EuVinicios/PodFlow/issues)**
 
-[![CI](https://github.com/EuVinicios/Linux-Podcast/actions/workflows/ci.yml/badge.svg)](https://github.com/EuVinicios/Linux-Podcast/actions/workflows/ci.yml)
-[![Snap](https://github.com/EuVinicios/Linux-Podcast/actions/workflows/snap.yml/badge.svg)](https://github.com/EuVinicios/Linux-Podcast/actions/workflows/snap.yml)
-[![Release](https://img.shields.io/github/v/release/EuVinicios/Linux-Podcast?label=download)](https://github.com/EuVinicios/Linux-Podcast/releases/latest)
+[![CI](https://github.com/EuVinicios/PodFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/EuVinicios/PodFlow/actions/workflows/ci.yml)
+[![Snap](https://github.com/EuVinicios/PodFlow/actions/workflows/snap.yml/badge.svg)](https://github.com/EuVinicios/PodFlow/actions/workflows/snap.yml)
+[![Release](https://img.shields.io/github/v/release/EuVinicios/PodFlow?label=download)](https://github.com/EuVinicios/PodFlow/releases/latest)
 [![Licença: GPL v3+](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue)](LICENSE)
 
 <img src="data/screenshots/explore.png" alt="Tela Novidades do PodFlow" width="860">
@@ -66,13 +66,23 @@ O PodFlow está disponível em português do Brasil, inglês e espanhol. Ele aco
 idioma do sistema quando há uma tradução disponível e usa português do Brasil nos demais
 casos. Para escolher, abra **Preferências → Geral → Idioma da interface** e reabra o app.
 
-O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/Linux-Podcast/#guia-ia),
-[estudar inglês com podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-ingles),
-[treinar com flashcards](https://euvinicios.github.io/Linux-Podcast/#guia-flashcards),
-[sincronizar seus podcasts](https://euvinicios.github.io/Linux-Podcast/#guia-sync) e
-[adicionar um podcast pelo feed RSS](https://euvinicios.github.io/Linux-Podcast/#guia-rss).
+O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/PodFlow/#guia-ia),
+[estudar inglês com podcasts](https://euvinicios.github.io/PodFlow/#guia-ingles),
+[treinar com flashcards](https://euvinicios.github.io/PodFlow/#guia-flashcards),
+[sincronizar seus podcasts](https://euvinicios.github.io/PodFlow/#guia-sync) e
+[adicionar um podcast pelo feed RSS](https://euvinicios.github.io/PodFlow/#guia-rss).
 
-### Modo leitura · 0.12.0
+### Estudar frase · 0.13.0
+
+Na transcrição, clique no dicionário ao lado da frase. Use o botão com o horário para
+ouvir o trecho. Veja a tradução, a explicação em contexto e as dicas de uso disponíveis.
+Se houver vocabulário, marque as expressões ou **Frase completa** e escolha **Salvar no caderno**.
+Depois, você pode adicionar cartões sem perder o histórico das revisões. Para levar os cartões
+ao Anki, use a exportação manual em **Estudos → Inglês → Flashcards**.
+
+<img src="data/screenshots/study-dialog.png" width="780" alt="Janela Estudar frase com tradução, dica e escolha dos flashcards">
+
+### Modo leitura
 
 Abra **Em Reprodução → Transcrição e Estudo** e clique em **Modo leitura**.
 O texto passa a ocupar o centro da janela e os controles de áudio ficam à vista.
@@ -162,7 +172,7 @@ sudo snap connect podflow:password-manager-service   # opcional: acesso ao chave
 O `.deb` usa o GTK, a Libadwaita e o GStreamer do próprio sistema.
 
 1. Baixe o pacote `podflow_*_all.deb` na página de
-   [**Releases**](https://github.com/EuVinicios/Linux-Podcast/releases/latest).
+   [**Releases**](https://github.com/EuVinicios/PodFlow/releases/latest).
 2. Instale pelo terminal, na pasta do download:
 
    ```bash
@@ -176,7 +186,7 @@ Para remover: `sudo apt remove podflow`.
 
 ### Outras distribuições (Flatpak)
 
-Baixe o [Flatpak para x86-64](https://github.com/EuVinicios/Linux-Podcast/releases/latest/download/PodFlow-x86_64.flatpak) e abra o arquivo no GNOME Software com suporte a Flatpak. Para instalar no terminal, execute na pasta do download:
+Baixe o [Flatpak para x86-64](https://github.com/EuVinicios/PodFlow/releases/latest/download/PodFlow-x86_64.flatpak) e abra o arquivo no GNOME Software com suporte a Flatpak. Para instalar no terminal, execute na pasta do download:
 
 ```bash
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -188,7 +198,7 @@ Para compilar a partir do código-fonte, instale `flatpak-builder` e o SDK do GN
 ```bash
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user flathub org.gnome.Platform//50 org.gnome.Sdk//50
-git clone https://github.com/EuVinicios/Linux-Podcast.git && cd Linux-Podcast
+git clone https://github.com/EuVinicios/PodFlow.git && cd PodFlow
 make flatpak
 flatpak run io.github.euvinicios.PodFlow
 ```
@@ -198,8 +208,8 @@ flatpak run io.github.euvinicios.PodFlow
 ```bash
 sudo apt install git make python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-graphene-1.0 \
   gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-libav
-git clone https://github.com/EuVinicios/Linux-Podcast.git
-cd Linux-Podcast
+git clone https://github.com/EuVinicios/PodFlow.git
+cd PodFlow
 make run                  # ou: python3 -m src
 sudo make install         # opcional: instala em /usr/local
 ```
@@ -254,7 +264,7 @@ build-aux/                    # lançador, empacotamento .deb, manifesto Flatpak
 O banco de dados, os downloads e o cache ficam no computador. O aplicativo acessa as APIs
 públicas da Apple e os servidores dos podcasts. Se ativar a sincronização ou os recursos
 de IA, o PodFlow também se comunica com o servidor escolhido ou com o OpenRouter.
-Veja a [política de privacidade](https://euvinicios.github.io/Linux-Podcast/privacidade.html).
+Veja a [política de privacidade](https://euvinicios.github.io/PodFlow/privacidade.html).
 
 ### Publicando uma versão
 
@@ -319,8 +329,8 @@ seus respectivos produtores e são exibidos a partir dos feeds públicos.
 
 PodFlow is a native GNOME podcast player with Brazilian charts, an Up Next queue, offline downloads,
 playback speed controls, and transcripts from compatible RSS feeds. Open
-[Study → English](https://euvinicios.github.io/Linux-Podcast/guide.html#english) to search notes,
-review [flashcards](https://euvinicios.github.io/Linux-Podcast/guide.html#flashcards) with local
+[Study → English](https://euvinicios.github.io/PodFlow/guide.html#english) to search notes,
+review [flashcards](https://euvinicios.github.io/PodFlow/guide.html#flashcards) with local
 spaced repetition, practice without changing your schedule, or export cards to Anki Desktop.
 Optional live transcription, translations, AI-generated cards, and routine suggestions
 use your own OpenRouter API key and may incur charges. The interface is available in Brazilian
@@ -331,9 +341,9 @@ Followed shows and episode progress can optionally be synced with gpodder.net, N
 
 Install it from the Ubuntu App Center (`sudo snap install podflow`) or, on Ubuntu 26.04+, with the
 `.deb` (`sudo apt install ./podflow_*_all.deb`) from the
-[Releases page](https://github.com/EuVinicios/Linux-Podcast/releases/latest), which also has an x86-64
+[Releases page](https://github.com/EuVinicios/PodFlow/releases/latest), which also has an x86-64
 Flatpak bundle.
-Website: <https://euvinicios.github.io/Linux-Podcast/>.
+Website: <https://euvinicios.github.io/PodFlow/>.
 Licensed under GPL-3.0-or-later. Not affiliated with Apple Inc.
 
 </details>

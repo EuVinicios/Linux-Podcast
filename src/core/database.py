@@ -23,6 +23,7 @@ from ..models import Episode, Podcast, StudyNote, TranscriptSegment, TranscriptW
 from ..utils import tasks
 from . import seed_data
 from .review import ensure_review_cards
+from .transcript_join import CHUNK_SECONDS, OVERLAP_SECONDS, merge_chunk
 
 SCHEMA_VERSION = 5
 
@@ -902,12 +903,14 @@ class Database(GObject.Object):
         return json.dumps([[w.word, round(w.start, 3), round(w.end, 3)] for w in words],
                           ensure_ascii=False, separators=(",", ":"))
 
-    def list_transcript_segments(self, episode_id: str) -> list[TranscriptSegment]:
+    def list_transcript_segments(self, episode_id: str, *, start: float = 0.0,
+                                 end: float = float('inf')) -> list[TranscriptSegment]:
         rows = self._query(
             "SELECT start_time, end_time, text, speaker, translation, translation_parts_json, "
             "words_json, source "
-            "FROM transcript_segments WHERE episode_id = ? ORDER BY start_time",
-            (episode_id,),
+            "FROM transcript_segments WHERE episode_id = ? AND end_time >= ? "
+            "AND start_time < ? ORDER BY start_time",
+            (episode_id, start, end),
         )
         return [
             TranscriptSegment(
@@ -934,40 +937,67 @@ class Database(GObject.Object):
         return row["source"] if row else ""
 
     def save_transcript_segments(self, episode_id: str, segments: list[TranscriptSegment],
-                                 *, replace: bool = False) -> None:
+                                  *, replace: bool = False) -> None:
         if not segments and not replace:
             return
+        with self._tx() as conn:
+            if replace:
+                conn.execute("DELETE FROM transcript_segments WHERE episode_id = ?", (episode_id,))
+                conn.execute("DELETE FROM transcript_chunks WHERE episode_id = ?", (episode_id,))
+            self._write_segments(conn, episode_id, segments)
+        self._emit("transcript-changed", episode_id)
+
+    def save_transcript_chunk(self, episode_id: str, idx: int, end: float,
+                              segments: list[TranscriptSegment]) -> None:
+        """Read both neighbors *after* STT finishes and commit cues and coverage together."""
+        start = idx * CHUNK_SECONDS
+        with self._tx(immediate=True) as conn:
+            if (self.transcript_source(episode_id) == "rss"
+                    or idx in self.list_transcribed_chunks(episode_id)):
+                return
+            if segments:
+                neighbors = self.list_transcript_segments(
+                    episode_id, start=start - OVERLAP_SECONDS - 0.25,
+                    end=start + CHUNK_SECONDS + 0.25)
+                merged = merge_chunk(neighbors, segments, start + CHUNK_SECONDS)
+                old = {s.start: s for s in neighbors}
+                removed = old.keys() - {s.start for s in merged}
+                conn.executemany("DELETE FROM transcript_segments "
+                                 "WHERE episode_id = ? AND start_time = ?",
+                                 [(episode_id, t) for t in removed])
+                changed = [s for s in merged if s != old.get(s.start)]
+                self._write_segments(conn, episode_id, changed)
+            self.mark_chunk_transcribed(episode_id, idx, start, end, "openrouter")
+        self._emit("transcript-changed", episode_id)
+
+    def _write_segments(self, conn: sqlite3.Connection, episode_id: str,
+                        segments: list[TranscriptSegment]) -> None:
         rows = [
             (episode_id, round(s.start, 3), round(s.end, 3), s.text, s.speaker,
              s.translation, self._encode_words(s.words), s.source)
             for s in segments
         ]
-        with self._tx() as conn:
-            if replace:
-                conn.execute("DELETE FROM transcript_segments WHERE episode_id = ?", (episode_id,))
-                conn.execute("DELETE FROM transcript_chunks WHERE episode_id = ?", (episode_id,))
-            if rows:
-                conn.executemany(
-                    """INSERT INTO transcript_segments
-                           (episode_id, start_time, end_time, text, speaker, translation,
-                            words_json, source)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT(episode_id, start_time) DO UPDATE SET
-                           end_time = excluded.end_time,
-                           text = excluded.text,
-                           speaker = CASE WHEN excluded.speaker != '' THEN excluded.speaker
-                                          ELSE transcript_segments.speaker END,
-                           translation = CASE WHEN excluded.translation != '' THEN excluded.translation
-                                              ELSE transcript_segments.translation END,
-                           translation_parts_json = CASE WHEN excluded.text = transcript_segments.text
-                                                         THEN transcript_segments.translation_parts_json
-                                                         ELSE '' END,
-                           words_json = CASE WHEN excluded.words_json != '' THEN excluded.words_json
-                                             ELSE transcript_segments.words_json END,
-                           source = excluded.source""",
-                    rows,
-                )
-        self._emit("transcript-changed", episode_id)
+        conn.executemany(
+            """INSERT INTO transcript_segments
+                   (episode_id, start_time, end_time, text, speaker, translation, words_json, source)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(episode_id, start_time) DO UPDATE SET
+                   end_time = excluded.end_time,
+                   text = excluded.text,
+                   speaker = CASE WHEN excluded.speaker != '' THEN excluded.speaker
+                                  ELSE transcript_segments.speaker END,
+                   translation = CASE WHEN excluded.translation != '' THEN excluded.translation
+                                      WHEN excluded.text != transcript_segments.text THEN ''
+                                      ELSE transcript_segments.translation END,
+                   translation_parts_json = CASE WHEN excluded.text = transcript_segments.text
+                                                 THEN transcript_segments.translation_parts_json
+                                                 ELSE '' END,
+                   words_json = CASE WHEN excluded.words_json != '' THEN excluded.words_json
+                                     WHEN excluded.text != transcript_segments.text THEN ''
+                                     ELSE transcript_segments.words_json END,
+                   source = excluded.source""",
+            rows,
+        )
 
     def update_segment_translations(self, episode_id: str,
                                     translations: dict[float, str]) -> None:
@@ -1046,7 +1076,12 @@ class Database(GObject.Object):
             created_at=int(row["created_at"]),
         )
 
-    def save_study_note(self, note: StudyNote) -> None:
+    def study_card_fronts(self, note_id: str) -> set[str]:
+        return {r[0] for r in self._query("SELECT front FROM review_cards WHERE note_id = ?",
+                                          (note_id,))}
+
+    def save_study_note(self, note: StudyNote, *,
+                        cards: list[tuple[str, str, str]] | None = None) -> None:
         with self._tx() as conn:
             conn.execute(
                 """INSERT INTO study_notes
@@ -1064,6 +1099,13 @@ class Database(GObject.Object):
                  note.created_at or _now()),
             )
             if note.saved:
+                # Add the chosen cards without replacing previous answers or their schedule.
+                if cards:
+                    conn.executemany(
+                        "INSERT INTO review_cards (note_id, front, back, tip) VALUES (?, ?, ?, ?) "
+                        "ON CONFLICT(note_id, front) DO NOTHING",
+                        [(note.id, *card) for card in cards],
+                    )
                 ensure_review_cards(conn, note.id)
         self._emit("study-notes-changed")
 

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import math
 import threading
 import time
 from collections.abc import Callable
@@ -22,7 +21,6 @@ from typing import TypeVar
 
 from gi.repository import GObject, Gst
 
-from .. import config
 from ..api import http, openrouter
 from ..api.transcript_parser import parse_transcript
 from ..i18n import _
@@ -30,11 +28,10 @@ from ..models import Episode, StudyNote, TranscriptSegment
 from ..utils import tasks
 from ..utils.text import split_translation_phrases
 from .audio_chunks import AudioExtractionCancelled, AudioExtractionError, extract_wav_chunk
+from .transcript_join import CHUNK_SECONDS, OVERLAP_SECONDS, readable_segments
 
 log = logging.getLogger(__name__)
 
-CHUNK_SECONDS = 40.0
-OVERLAP_SECONDS = 1.5
 LOOKAHEAD_CHUNKS = 1  # transcribe current chunk + 1 chunk ahead
 TRANSLATION_BATCH = 12
 _ReviewResult = TypeVar("_ReviewResult")
@@ -43,29 +40,6 @@ _ReviewResult = TypeVar("_ReviewResult")
 def make_study_note_id(episode_id: str, text: str) -> str:
     digest = hashlib.sha1(f"{episode_id}\n{text.strip().lower()}".encode("utf-8")).hexdigest()[:20]
     return f"sn_{digest}"
-
-
-def _dedupe_segments(existing: list[TranscriptSegment],
-                     incoming: list[TranscriptSegment]) -> list[TranscriptSegment]:
-    """Filter out overlapping boundary duplicates when merging progressive chunks."""
-    if not existing:
-        return incoming
-    result: list[TranscriptSegment] = []
-    for seg in incoming:
-        duplicate = False
-        seg_norm = seg.text.strip().lower()
-        for prev in existing:
-            if abs(prev.start - seg.start) <= 1.2:
-                prev_norm = prev.text.strip().lower()
-                if prev_norm == seg_norm or seg_norm in prev_norm or prev_norm in seg_norm:
-                    duplicate = True
-                    break
-            if prev.start <= seg.start < prev.end - 0.35 and seg_norm == prev.text.strip().lower():
-                duplicate = True
-                break
-        if not duplicate:
-            result.append(seg)
-    return result
 
 
 class TranscriptionManager(GObject.Object):
@@ -91,10 +65,8 @@ class TranscriptionManager(GObject.Object):
         self._states: dict[str, tuple[str, str]] = {}
         self._rss_attempted: set[str] = set()
         self._live_episodes: set[str] = set()
-        self._active_episode: Episode | None = None
-        self._active_cancel: threading.Event | None = None
-        self._active_generation = 0
-        self._in_flight_chunks: set[tuple[str, int]] = set()
+        self._in_flight_chunks: dict[tuple[str, int], threading.Event] = {}
+        self._retry_after: dict[tuple[str, int], float] = {}
         self._translating: set[str] = set()
 
         if playback is not None:
@@ -111,12 +83,14 @@ class TranscriptionManager(GObject.Object):
         return episode_id in self._live_episodes
 
     def segments_for(self, episode_id: str) -> list[TranscriptSegment]:
-        return self.db.list_transcript_segments(episode_id)
+        return readable_segments(self.db.list_transcript_segments(episode_id))
 
     def source_for(self, episode_id: str) -> str:
         return self.db.transcript_source(episode_id)
 
     def _set_state(self, episode_id: str, state: str, detail: str = "") -> None:
+        if self._states.get(episode_id) == (state, detail):
+            return
         self._states[episode_id] = (state, detail)
         if tasks.is_main_thread():
             self.emit("state-changed", episode_id, state, detail)
@@ -149,6 +123,8 @@ class TranscriptionManager(GObject.Object):
 
         def done(segments: list[TranscriptSegment]) -> None:
             if segments:
+                if self.is_live_active(episode.id):
+                    self.stop_live(episode.id)
                 self.db.save_transcript_segments(episode.id, segments, replace=True)
                 self._set_state(episode.id, "ready", _("Transcrição oficial do podcast"))
                 self.emit("segments-updated", episode.id)
@@ -178,7 +154,6 @@ class TranscriptionManager(GObject.Object):
             return True
 
         self._live_episodes.add(episode.id)
-        self._active_episode = episode
         pos = float(position if position is not None else (
             self.playback.position if self.playback and self.playback.current
             and self.playback.current.id == episode.id else episode.position
@@ -191,11 +166,11 @@ class TranscriptionManager(GObject.Object):
             self._live_episodes.clear()
         else:
             self._live_episodes.discard(episode_id)
-        with self._lock:
-            self._active_generation += 1
-            if self._active_cancel is not None:
-                self._active_cancel.set()
-                self._active_cancel = None
+        for key in list(self._in_flight_chunks):
+            if episode_id is None or key[0] == episode_id:
+                self._in_flight_chunks.pop(key).set()
+        self._retry_after = {k: t for k, t in self._retry_after.items()
+                             if episode_id is not None and k[0] != episode_id}
         if episode_id:
             if self.db.has_transcript(episode_id):
                 self._set_state(episode_id, "ready", _("Transcrição em pausa"))
@@ -212,8 +187,9 @@ class TranscriptionManager(GObject.Object):
         if episode.id not in self._live_episodes or not self.ai.configured:
             return
         duration = float(episode.duration or 0.0)
-        if self.playback is not None and self.playback.current and self.playback.current.id == episode.id:
-            duration = max(duration, float(self.playback.duration or 0.0))
+        if (self.playback is not None and self.playback.current
+                and self.playback.current.id == episode.id):
+            duration = float(self.playback.duration or duration)
 
         chunk_idx = max(0, int(position // CHUNK_SECONDS))
         pos_in_chunk = position - chunk_idx * CHUNK_SECONDS
@@ -224,128 +200,90 @@ class TranscriptionManager(GObject.Object):
         lookahead = LOOKAHEAD_CHUNKS if pos_in_chunk >= CHUNK_SECONDS * 0.45 else 0
         for idx in range(chunk_idx, chunk_idx + lookahead + 1):
             start_t = idx * CHUNK_SECONDS
-            if duration > 0 and start_t >= duration - 0.5:
+            if duration > 0 and start_t >= duration:
                 break
             if idx not in done_chunks:
                 wanted.append(idx)
 
+        # The player emits position-changed immediately before seeked. Do not cancel
+        # the very job just started for the seek destination (even when paused).
+        if reset_cancel:
+            for key in list(self._in_flight_chunks):
+                if key[0] != episode.id or key[1] not in wanted:
+                    self._in_flight_chunks.pop(key).set()
         if not wanted:
             self._set_state(episode.id, "ready", _("OpenRouter · Ao vivo"))
             return
+        for idx in wanted:
+            key = (episode.id, idx)
+            if (key in self._in_flight_chunks
+                    or self._retry_after.get(key, 0) > time.monotonic()):
+                continue
+            cancel = self._in_flight_chunks[key] = threading.Event()
+            self._set_state(episode.id, "transcribing", _("Transcrevendo áudio ao vivo…"))
+            finish = partial(self._chunk_finished, key, cancel)
+            tasks.run_async(self._transcribe_chunk, episode, idx, duration, cancel,
+                            on_done=finish, on_error=finish, pool=self._pool)
 
-        with self._lock:
-            if reset_cancel:
-                self._active_generation += 1
-                if self._active_cancel is not None:
-                    self._active_cancel.set()
-                self._active_cancel = threading.Event()
-            elif self._active_cancel is None:
-                self._active_cancel = threading.Event()
-            cancel = self._active_cancel
-            generation = self._active_generation
-
-            to_submit: list[int] = []
-            for idx in wanted:
-                key = (episode.id, idx)
-                if key not in self._in_flight_chunks:
-                    self._in_flight_chunks.add(key)
-                    to_submit.append(idx)
-
-        if not to_submit:
+    def _transcribe_chunk(self, episode: Episode, idx: int, duration: float,
+                          cancel: threading.Event) -> None:
+        if cancel.is_set() or idx in self.db.list_transcribed_chunks(episode.id):
             return
-
-        self._set_state(episode.id, "transcribing", _("Transcrevendo áudio ao vivo…"))
-        self._pool.submit(self._transcribe_chunks_worker, episode, to_submit, duration,
-                          cancel, generation)
-
-    def _transcribe_chunks_worker(self, episode: Episode, indices: list[int],
-                                  duration: float, cancel: threading.Event,
-                                  generation: int) -> None:
-        uri = self._audio_uri(episode)
         api_key = self.ai.get_api_key()
         if not api_key:
-            with self._lock:
-                for idx in indices:
-                    self._in_flight_chunks.discard((episode.id, idx))
-            self._set_state(episode.id, "error", _("Chave do OpenRouter não encontrada"))
+            raise openrouter.OpenRouterError(_("Chave do OpenRouter não encontrada"), status=401)
+        start = idx * CHUNK_SECONDS
+        extract_start = max(0.0, start - OVERLAP_SECONDS)
+        end = start + CHUNK_SECONDS
+        if duration > 0:
+            end = min(end, duration)
+        wav_bytes = extract_wav_chunk(self._audio_uri(episode), extract_start, end, cancel=cancel)
+        if cancel.is_set():
             return
+        if not wav_bytes:
+            raise AudioExtractionError(_("Não foi possível abrir o áudio para transcrição"))
+        existing = self.db.list_transcript_segments(episode.id, start=extract_start - CHUNK_SECONDS,
+                                                    end=extract_start)
+        result = openrouter.transcribe_audio(
+            api_key, wav_bytes, model=self.ai.stt_model, audio_format="wav",
+            offset_seconds=extract_start, language=self.ai.source_language,
+            prompt=self._prompt_before(existing, extract_start),
+        )
+        self.ai.record_usage(result.cost_usd, result.duration_seconds or (end - extract_start))
+        if not cancel.is_set():
+            self.db.save_transcript_chunk(episode.id, idx, end, result.segments)
 
-        model = self.ai.stt_model
-        language = self.ai.source_language
-        had_error = False
-
-        for idx in indices:
-            try:
-                if cancel.is_set() or generation != self._active_generation:
-                    continue
-                if idx in self.db.list_transcribed_chunks(episode.id):
-                    continue
-
-                chunk_start = idx * CHUNK_SECONDS
-                extract_start = max(0.0, chunk_start - (OVERLAP_SECONDS if idx > 0 else 0.0))
-                chunk_end = chunk_start + CHUNK_SECONDS
-                if duration > 0:
-                    chunk_end = min(chunk_end, duration)
-                if chunk_end <= extract_start + 0.3:
-                    continue
-
-                wav_bytes = extract_wav_chunk(uri, extract_start, chunk_end, cancel=cancel)
-                if cancel.is_set() or generation != self._active_generation:
-                    continue
-                if not wav_bytes:
-                    self.db.mark_chunk_transcribed(episode.id, idx, chunk_start, chunk_end,
-                                                   "openrouter")
-                    continue
-
-                existing = self.db.list_transcript_segments(episode.id)
-                prompt = self._prompt_before(existing, extract_start)
-
-                result = openrouter.transcribe_audio(
-                    api_key,
-                    wav_bytes,
-                    model=model,
-                    audio_format="wav",
-                    offset_seconds=extract_start,
-                    language=language,
-                    prompt=prompt,
-                )
-                if cancel.is_set() or generation != self._active_generation:
-                    continue
-
-                merged = _dedupe_segments(existing, result.segments)
-                if merged:
-                    self.db.save_transcript_segments(episode.id, merged, replace=False)
-                self.db.mark_chunk_transcribed(episode.id, idx, chunk_start, chunk_end,
-                                               "openrouter")
-                self.ai.record_usage(
-                    result.cost_usd,
-                    result.duration_seconds or (chunk_end - extract_start),
-                )
-                tasks.idle(self.emit, "segments-updated", episode.id)
-            except AudioExtractionCancelled:
-                break
-            except (AudioExtractionError, openrouter.OpenRouterError) as error:
-                had_error = True
-                log.warning("Transcrição falhou (%s bloco %d): %s", episode.title, idx, error)
-                self._set_state(episode.id, "error", str(error))
-                # Stop live loop on fatal billing/auth errors so we don't spam requests
-                if isinstance(error, openrouter.OpenRouterError) and error.status in (401, 402, 404):
-                    self._live_episodes.discard(episode.id)
-                    break
-            except Exception as error:
-                had_error = True
-                log.exception("Erro inesperado na transcrição")
-                self._set_state(episode.id, "error", str(error))
-            finally:
-                with self._lock:
-                    self._in_flight_chunks.discard((episode.id, idx))
-
-        if not had_error and episode.id in self._live_episodes and generation == self._active_generation:
-            self._set_state(episode.id, "ready", _("OpenRouter · Ao vivo"))
+    def _chunk_finished(self, key: tuple[str, int], cancel: threading.Event,
+                        error: BaseException | None) -> None:
+        # Jobs and status belong to the main loop. A cancelled delivery must not
+        # clear a replacement started for the same slice after a rapid seek back.
+        if isinstance(error, openrouter.OpenRouterError) and error.cost_usd:
+            self.ai.record_usage(error.cost_usd)
+        if self._in_flight_chunks.get(key) is not cancel:
+            return
+        del self._in_flight_chunks[key]
+        episode_id, idx = key
+        if isinstance(error, AudioExtractionCancelled):
+            return
+        if error is not None:
+            log.warning("Transcrição falhou (bloco %d): %s", idx, error)
+            if (isinstance(error, openrouter.OpenRouterError)
+                    and (error.cost_usd or error.status in (400, 401, 402, 403, 404))):
+                # Do not automatically pay again for a malformed response.
+                self.stop_live(episode_id)
+            else:
+                # A 100 ms playback tick must not become a tight API retry loop.
+                self._retry_after[key] = time.monotonic() + 10.0
+            self._set_state(episode_id, "error", str(error))
+            return
+        self._retry_after.pop(key, None)
+        self.emit("segments-updated", episode_id)
+        if not any(k[0] == episode_id for k in self._in_flight_chunks):
+            self._set_state(episode_id, "ready", _("OpenRouter · Ao vivo"))
 
     @staticmethod
     def _prompt_before(segments: list[TranscriptSegment], timestamp: float) -> str:
-        prior = [s.text for s in segments if s.end <= timestamp + 2.0]
+        prior = [s.text for s in segments if s.end <= timestamp]
         if not prior:
             return ""
         tail = " ".join(prior[-2:])
@@ -354,18 +292,14 @@ class TranscriptionManager(GObject.Object):
     # -- Playback hooks --------------------------------------------------------------
 
     def _on_episode_changed(self, _playback, episode: Episode | None) -> None:
-        if self._active_episode is not None and (episode is None or episode.id != self._active_episode.id):
-            with self._lock:
-                self._active_generation += 1
-                if self._active_cancel is not None:
-                    self._active_cancel.set()
-                    self._active_cancel = None
-        self._active_episode = episode
+        for key in list(self._in_flight_chunks):
+            if episode is None or key[0] != episode.id:
+                self._in_flight_chunks.pop(key).set()
         if episode is None:
             return
         has_free = self.ensure_free_transcript(episode)
         if not has_free and self.ai.configured and self.ai.auto_transcribe:
-            self.start_live(episode, episode.position)
+            self.start_live(episode)
 
     def _on_position_changed(self, _playback, position: float, _duration: float) -> None:
         episode = self.playback.current if self.playback else None
@@ -499,7 +433,7 @@ class TranscriptionManager(GObject.Object):
             )
             self.db.save_study_note(note)
             if note.translation and not segment.translation:
-                self.db.update_segment_translations(episode_id, {segment.start: note.translation})
+                self.db.save_bilingual_translations(episode_id, [(segment, [note.translation])])
             return note
 
         tasks.run_async(worker, on_done=on_done, on_error=on_error, pool=self._study_pool)

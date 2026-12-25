@@ -4,6 +4,13 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.13.0] - 2026-12-25
+
+- **Estudar frase** reúne o áudio do trecho, o original, a tradução, a explicação e a dica de uso. Quando há vocabulário, escolha as palavras, expressões ou a frase completa para os flashcards. Adicionar cartões preserva as revisões anteriores.
+- A transcrição ao vivo reconhece continuações nas divisas dos blocos e separa falas após pausas. A leitura também corrige fragmentos identificáveis no cache, sem apagar o histórico ou retranscrever episódios.
+- O destaque preserva o texto mesmo com horários parciais por palavra e desaparece entre falas. Quando faltam horários, as estimativas respeitam a duração do áudio enviado.
+- Avançar ou voltar não cancela mais a transcrição do próprio destino. Uma extração interrompida por tempo limite não fica marcada como concluída.
+
 ## [0.12.0] - 2026-12-24
 
 - Na tela **Em Reprodução → Transcrição e Estudo**, selecione **Modo leitura** para ampliar o texto. A frase em destaque acompanha o áudio e os controles de reprodução ficam sempre à vista.

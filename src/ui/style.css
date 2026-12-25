@@ -1093,9 +1093,31 @@ scale.now-playing-volume:focus-visible > trough > slider {
   padding: 6px 10px 10px;
 }
 
-.study-popover-body {
-  padding: 10px 12px;
+.study-body { padding: 8px 22px 18px; }
+.study-actions { padding: 14px 22px 18px; }
+.study-listen { color: var(--accent-color); font-weight: 700; }
+.study-phrase {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--accent-bg-color) 7%, var(--card-bg-color));
 }
+.study-original { font-size: 1.26em; font-weight: 700; line-height: 1.35; }
+.study-hint { color: var(--accent-color); }
+.study-choices { border-radius: 14px; }
+.study-choice { padding: 11px 14px; border-radius: 10px; }
+.study-choice check { margin-right: 12px; }
+.study-choice:hover { background-color: color-mix(in srgb, currentColor 5%, transparent); }
+.study-choice.study-locked check {
+  background-color: transparent;
+  color: var(--success-color);
+  box-shadow: none;
+}
+.study-saved:disabled {
+  opacity: 1;
+  color: var(--success-color);
+  background-color: color-mix(in srgb, var(--success-color) 10%, transparent);
+}
+.study-saved:disabled label, .study-saved:disabled image { color: var(--success-color); }
 
 .study-translation {
   color: var(--accent-color);
@@ -1104,7 +1126,7 @@ scale.now-playing-volume:focus-visible > trough > slider {
 }
 
 .study-explanation {
-  font-size: 0.92em;
+  font-size: 1em;
   line-height: 1.45;
 }
 

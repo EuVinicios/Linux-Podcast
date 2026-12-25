@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-import re
-import time
+from bisect import bisect_right
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from ...i18n import _
+from ...core.transcription import make_study_note_id
 from ...models import Episode, StudyNote, TranscriptSegment, TranscriptWord
-from ...utils.text import split_translation_phrases
+from ...utils.text import split_translation_phrases, transcript_word_spans
 from ...utils.time_format import format_clock
 from ..helpers import clear, get_app, label
+from .study_dialog import StudyDialog
 
 
 def _escape(text: str) -> str:
@@ -41,6 +42,7 @@ class _CueRow(Gtk.Box):
         self._past = False
         self._position = segment.start
         self._on_seek = on_seek
+        self._word_spans = transcript_word_spans(segment)
         self._phrases = split_translation_phrases(segment.text)
         self._shown_translations: list[str] = []
         self._phrase_labels: list[tuple[Gtk.Label, list[tuple[int, int, TranscriptWord]]]] = []
@@ -133,18 +135,6 @@ class _CueRow(Gtk.Box):
         clear(self._phrase_box)
         self._phrase_labels.clear()
         text = self.segment.text
-        word_spans = []
-        cursor = 0
-        for word in self.segment.words:
-            token = word.word
-            start = text.find(token, cursor)
-            if start < 0:
-                token = re.sub(r"^\W+|\W+$", "", token)
-                start = text.find(token, cursor) if token else -1
-            if start >= 0:
-                cursor = start + len(token)
-                word_spans.append((start, cursor, word))
-
         phrase_end = 0
         for phrase, translation in zip(self._phrases, translations):
             original = label(phrase, ("transcript-text",), wrap=True, max_width_chars=10)
@@ -156,22 +146,21 @@ class _CueRow(Gtk.Box):
             phrase_start = text.index(phrase, phrase_end)
             phrase_end = phrase_start + len(phrase)
             spans = [(start - phrase_start, end - phrase_start, word)
-                     for start, end, word in word_spans if phrase_start <= start < end <= phrase_end]
+                     for start, end, word in self._word_spans
+                     if phrase_start <= start < end <= phrase_end]
             self._phrase_labels.append((original, spans))
         self._shown_translations = translations.copy()
 
+    def _visible_spans(self):
+        if self._phrase_box.get_visible():
+            return self._phrase_labels
+        return [(self.text_label, self._word_spans)]
+
     def _update_word_highlight(self) -> None:
-        if not self.segment.words:
+        if not self._word_spans:
             return
         accent = "#c88cff" if Adw.StyleManager.get_default().get_dark() else "#7224d8"
-        if not self._phrase_box.get_visible():
-            markup = " ".join(_word_markup(w.word, w, self._position, accent, self._reading)
-                              for w in self.segment.words)
-            if markup != self.text_label.get_label():
-                self.text_label.set_markup(markup)
-            return
-
-        for original, spans in self._phrase_labels:
+        for original, spans in self._visible_spans():
             plain = original.get_text()
             parts = []
             cursor = 0
@@ -185,11 +174,9 @@ class _CueRow(Gtk.Box):
                 original.set_markup(markup)
 
     def phrase_word_location(self, position: float) -> tuple[Gtk.Label, int] | None:
-        """Locate the spoken word within the visible original/translation pairs."""
-        if not self._phrase_box.get_visible():
-            return None
+        """Locate the spoken word in the actual text displayed by Pango."""
         location = None
-        for original, spans in self._phrase_labels:
+        for original, spans in self._visible_spans():
             for start, _, word in spans:
                 location = original, len(original.get_text()[:start].encode("utf-8"))
                 if position <= word.end + 0.08:
@@ -478,20 +465,13 @@ class TranscriptPanel(Gtk.Box):
     # -- rendering -------------------------------------------------------------------
 
     def _find_segment_index(self, position: float) -> int:
-        # Segments are sorted by start time; binary search for the active cue.
-        lo, hi = 0, len(self._segments) - 1
-        found = -1
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            seg = self._segments[mid]
-            if seg.start <= position + 0.15:
-                found = mid
-                lo = mid + 1
-            else:
-                hi = mid - 1
-        if found >= 0 and position <= self._segments[found].end + 2.0:
-            return found
-        return found
+        # Never advance before speech starts or leave a stale cue active in a gap.
+        # An older, longer caption may still be playing after a short overlapping one.
+        stop = bisect_right(self._segments, position, key=lambda seg: seg.start)
+        for i in range(stop - 1, -1, -1):
+            if position < self._segments[i].end:
+                return i
+        return -1
 
     def _reload_segments(self) -> None:
         if self._episode is None or self.transcription is None:
@@ -513,43 +493,39 @@ class TranscriptPanel(Gtk.Box):
         else:
             filtered = all_segments
 
-        # Incremental append when new chunks arrive at the end (no flicker, no scroll reset!)
-        if (self._rows and len(filtered) >= len(self._segments)
-                and all(abs(a.start - b.start) < 1e-3 and a.text == b.text
-                        for a, b in zip(self._segments, filtered))):
-            for seg, row in zip(filtered, self._rows):
-                if (seg.translation != row.segment.translation
-                        or seg.translation_parts != row.segment.translation_parts):
-                    row.segment.translation = seg.translation
-                    row.segment.translation_parts = seg.translation_parts
-                    row.set_bilingual(self._bilingual)
-            new_items = filtered[len(self._segments):]
-            if new_items:
-                self._segments.extend(new_items)
-                for seg in new_items:
-                    row = _CueRow(
-                        seg,
-                        bilingual=self._bilingual,
-                        on_seek=self._on_seek_segment,
-                        on_study=self._on_study_segment,
-                        on_repeat=self._on_repeat_segment,
-                    )
-                    row.set_reading(self._reading, self._wide)
-                    self._rows.append(row)
-                    self.cues_box.append(row)
-                self.update_position(self.playback.position)
-            return
-
-        clear(self.cues_box)
-        self._rows = []
-        self._active_index = -1
+        # Reuse the unchanged prefix even if the next slice completes the last cue.
+        keep = 0
+        for seg, row in zip(filtered, self._rows):
+            old = row.segment
+            if (old.start != seg.start or old.end != seg.end or old.text != seg.text
+                    or old.words != seg.words or old.speaker != seg.speaker):
+                break
+            if old.translation != seg.translation or old.translation_parts != seg.translation_parts:
+                old.translation = seg.translation
+                old.translation_parts = seg.translation_parts
+                row.set_bilingual(self._bilingual)
+            keep += 1
+        if self._loop_segment is not None:
+            start = self._loop_segment.start
+            self._loop_segment = next((s for s in all_segments if s.start == start), None)
+            if self._loop_segment is None:
+                self.loop_btn.set_active(False)
+        if keep:
+            for row in self._rows[keep:]:
+                self.cues_box.remove(row)
+            del self._rows[keep:]
+        else:
+            clear(self.cues_box)
+            self._rows = []
+        if self._active_index >= keep:
+            self._active_index = -1
         self._segments = filtered
 
         if not self._segments:
             self._build_empty_state(bool(query))
             return
 
-        for seg in self._segments:
+        for seg in self._segments[keep:]:
             row = _CueRow(
                 seg,
                 bilingual=self._bilingual,
@@ -562,6 +538,7 @@ class TranscriptPanel(Gtk.Box):
             self.cues_box.append(row)
 
         self.update_position(self.playback.position)
+        self._queue_reflow()
 
     def _build_empty_state(self, is_search: bool) -> None:
         if is_search:
@@ -697,17 +674,9 @@ class TranscriptPanel(Gtk.Box):
     def _intra_row_y_offset(self, row: _CueRow, position: float) -> float:
         """Estimate vertical pixel offset of the currently spoken word inside a tall cue."""
         seg = row.segment
-        if seg.words:
-            location = row.phrase_word_location(position)
-            if location is not None:
-                text_label, byte_offset = location
-            else:
-                text_label = row.text_label
-                byte_offset = 0
-                for word in seg.words:
-                    if position <= word.end + 0.08:
-                        break
-                    byte_offset += len(word.word.encode("utf-8")) + 1
+        location = row.phrase_word_location(position)
+        if location is not None:
+            text_label, byte_offset = location
             layout = text_label.get_layout() if text_label.get_visible() else None
             if layout is not None:
                 text_len = len(layout.get_text().encode("utf-8"))
@@ -867,89 +836,19 @@ class TranscriptPanel(Gtk.Box):
         if self._view_mode == "notebook":
             self._rebuild_notebook()
 
-    # -- AI Study Popover ------------------------------------------------------------
+    # -- AI study -------------------------------------------------------------------
 
-    def _on_study_segment(self, segment: TranscriptSegment, anchor: Gtk.Widget) -> None:
+    def _on_study_segment(self, segment: TranscriptSegment, _anchor: Gtk.Widget) -> None:
         if self._episode is None or self.transcription is None:
             return
-        if not self.ai.configured:
+        cached = self.db.get_study_note(make_study_note_id(self._episode.id, segment.text))
+        if not self.ai.configured and not (cached and cached.explanation):
             app = get_app()
             if app is not None:
                 app._toast(_("Conecte o OpenRouter nas Preferências para estudar expressões"))
             self.activate_action("app.ai-preferences", None)
             return
-
-        popover = Gtk.Popover(has_arrow=True, css_classes=["study-popover"])
-        popover.set_parent(anchor)
-        popover.set_size_request(310, -1)
-
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
-                      css_classes=["study-popover-body"])
-        box.append(label(segment.text, ("heading",), wrap=True, selectable=True,
-                         xalign=0.0, max_width_chars=12))
-
-        status = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
-        status.append(Adw.Spinner(width_request=18, height_request=18))
-        status.append(label(_("Analisando expressão com IA…"), ("dim-label", "caption")))
-        box.append(status)
-
-        popover.set_child(box)
-        popover.connect("closed", lambda p: p.unparent())
-        popover.popup()
-
-        # Gather surrounding lines as context for accurate idiom explanation
-        context = self._context_for(segment)
-        ep_id = self._episode.id
-
-        def on_done(note: StudyNote) -> None:
-            if not popover.get_visible():
-                return
-            clear(box)
-            box.append(label(note.text, ("heading",), wrap=True, selectable=True,
-                             xalign=0.0, max_width_chars=12))
-            if note.translation:
-                box.append(label(note.translation, ("study-translation",), wrap=True,
-                                 selectable=True, xalign=0.0, max_width_chars=12))
-            if note.explanation:
-                exp_scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                max_content_height=220,
-                                                propagate_natural_height=True)
-                exp_scroll.set_child(label(note.explanation, ("study-explanation",), wrap=True,
-                                           selectable=True, xalign=0.0, max_width_chars=12))
-                box.append(exp_scroll)
-
-            actions = Gtk.Box(spacing=6, halign=Gtk.Align.END)
-            copy_btn = Gtk.Button(icon_name="edit-copy-symbolic", css_classes=["flat", "circular"],
-                                  tooltip_text=_("Copiar explicação"))
-            copy_btn.connect("clicked", lambda *_: self._copy_note(note))
-            actions.append(copy_btn)
-
-            save_btn = Gtk.Button(
-                label=_("Salvo no caderno") if note.saved else _("Salvar no caderno"),
-                css_classes=["pill"] if note.saved else ["pill", "suggested-action"])
-
-            def on_toggle_save(_btn) -> None:
-                updated = self.transcription.toggle_save_note(note)
-                note.saved = updated.saved
-                save_btn.set_label(_("Salvo no caderno") if updated.saved else _("Salvar no caderno"))
-                if updated.saved:
-                    save_btn.remove_css_class("suggested-action")
-                else:
-                    save_btn.add_css_class("suggested-action")
-
-            save_btn.connect("clicked", on_toggle_save)
-            actions.append(save_btn)
-            box.append(actions)
-
-        def on_error(error: BaseException) -> None:
-            if not popover.get_visible():
-                return
-            clear(box)
-            box.append(label(_("Não foi possível analisar"), ("heading",), xalign=0.0))
-            box.append(label(str(error), ("dim-label",), wrap=True, xalign=0.0, max_width_chars=12))
-
-        self.transcription.study_segment(ep_id, segment, context,
-                                         on_done=on_done, on_error=on_error)
+        StudyDialog(self, segment).open()
 
     def _context_for(self, target: TranscriptSegment) -> str:
         for idx, seg in enumerate(self._segments):

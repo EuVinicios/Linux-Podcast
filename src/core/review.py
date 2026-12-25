@@ -65,19 +65,35 @@ def _unique(cards: list[_Content]) -> list[_Content]:
     return result
 
 
-def _local_cards(text: str, translation: str, explanation: str) -> list[_Content]:
-    # PhraseStudy.to_markdown writes one bullet per vocabulary item. No need
-    # to know which UI language was used for the summary or grammar heading.
+def study_details(explanation: str) -> tuple[str, list[_Content], str]:
+    """Read PhraseStudy.to_markdown, including notes cached in another UI language."""
+    summary = []
     vocabulary = []
+    grammar = ""
+    seen = set()
     for line in explanation.splitlines():
         line = line.strip()
-        if not line.startswith("• "):
+        if line.startswith(("Dica: ", "Tip: ", "Consejo: ")):
+            grammar = line.partition(": ")[2]
+            continue
+        if not line.startswith("• ") or " — " not in line:
+            summary.append(line)
             continue
         front, _, back = line[2:].partition(" — ")
         tip = ""
         if back.endswith(")") and " (" in back:
             back, tip = back[:-1].split(" (", 1)
-        vocabulary.append((front, back, tip))
+        key = " ".join(front.casefold().split())
+        if not key or not back.strip():
+            summary.append(line)
+        elif key not in seen:
+            vocabulary.append((front.strip(), back.strip(), tip.strip()))
+            seen.add(key)
+    return "\n".join(summary).strip(), vocabulary, grammar
+
+
+def _local_cards(text: str, translation: str, explanation: str) -> list[_Content]:
+    _, vocabulary, _ = study_details(explanation)
     vocabulary.sort(key=lambda item: len(item[0].split()) < 2)  # expressions first
     cards = _unique(vocabulary)
     if cards:

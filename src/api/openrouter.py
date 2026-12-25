@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import html
+import io
 import json
 import logging
 import math
@@ -12,6 +13,7 @@ import re
 import secrets
 import threading
 import urllib.parse
+import wave
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
@@ -20,7 +22,7 @@ from .. import config
 from ..i18n import N_, _, current_language
 from ..models import TranscriptSegment
 from . import http
-from .transcript_parser import parse_json_transcript
+from .transcript_parser import first_duration, parse_json_transcript
 
 log = logging.getLogger(__name__)
 
@@ -361,6 +363,15 @@ class PKCECallbackServer:
 # -- Audio transcription (STT) ---------------------------------------------------
 
 
+def _wav_duration(audio_bytes: bytes) -> float:
+    """Read the PCM clip's duration without assuming a fixed rate or header size."""
+    try:
+        with wave.open(io.BytesIO(audio_bytes), "rb") as wav:
+            return wav.getnframes() / wav.getframerate()
+    except (EOFError, wave.Error, ValueError, ZeroDivisionError):
+        return 0.0
+
+
 def transcribe_audio(api_key: str, audio_bytes: bytes, *,
                      model: str = DEFAULT_STT_MODEL,
                      audio_format: str = "wav",
@@ -405,15 +416,22 @@ def transcribe_audio(api_key: str, audio_bytes: bytes, *,
     if payload is None:
         assert last_error is not None
         raise last_error
+    # An explicit empty transcript means silence. An unknown response shape
+    # must not cause the caller to cache the clip as successfully transcribed.
+    if not isinstance(payload.get("text"), str) and not any(
+            isinstance(payload.get(key), list) for key in ("segments", "words", "results")):
+        raise OpenRouterError(_("Resposta inválida do OpenRouter"), cost_usd=_usage_cost(payload))
 
-    segments = parse_json_transcript(payload, offset=offset_seconds, source="openrouter")
+    # Billed seconds may be rounded; they are not the playback clock.
+    clip_duration = _wav_duration(audio_bytes) if audio_format.lower() == "wav" else 0.0
+    segments = parse_json_transcript(payload, offset=offset_seconds, source="openrouter",
+                                     duration=clip_duration)
     usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
-    cost = _float(usage.get("cost"), 0.0)
-    seconds = _float(usage.get("seconds"), _float(payload.get("duration"), 0.0))
+    seconds = first_duration(usage.get("seconds"), payload.get("duration"), clip_duration)
     detected_lang = str(payload.get("language") or "")
     return TranscriptionResult(
         segments=segments,
-        cost_usd=cost,
+        cost_usd=_usage_cost(payload),
         duration_seconds=seconds,
         language=detected_lang,
     )

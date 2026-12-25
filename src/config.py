@@ -9,10 +9,10 @@ from gi.repository import GLib
 
 APP_ID = "io.github.euvinicios.PodFlow"
 APP_NAME = "PodFlow"
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 DEVELOPER = "EuVinicios"
-WEBSITE = "https://euvinicios.github.io/Linux-Podcast/"
-REPOSITORY = "https://github.com/EuVinicios/Linux-Podcast"
+WEBSITE = "https://euvinicios.github.io/PodFlow/"
+REPOSITORY = "https://github.com/EuVinicios/PodFlow"
 ISSUE_URL = f"{REPOSITORY}/issues"
 COUNTRY = "br"
 MPRIS_BUS_NAME = "org.mpris.MediaPlayer2.podflow"

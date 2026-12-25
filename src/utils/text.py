@@ -6,6 +6,8 @@ import html
 import re
 from html.parser import HTMLParser
 
+from ..models import TranscriptSegment, TranscriptWord
+
 _WS = re.compile(r"[ \t\r\f\v]+")
 _BLANK_LINES = re.compile(r"\n{3,}")
 _PHRASE_BREAK = re.compile(r'''([.!?]+|[,;:—])["”’»)\]]*\s+|[。！？；][」』）]*''')
@@ -137,7 +139,31 @@ def summarize(source: str | None, limit: int = 300) -> str:
     return cut.rstrip(" ,.;:-") + "…"
 
 
-def split_translation_phrases(text: str) -> list[str]:
+def transcript_word_spans(segment: TranscriptSegment) -> list[tuple[int, int, TranscriptWord]]:
+    """Locate timed words without replacing the caption with a partial word list."""
+    spans = []
+    cursor = 0
+    for word in segment.words:
+        if word.end < segment.start or word.start >= segment.end:
+            continue
+        token = word.word.strip()
+        if not token:
+            continue
+        start = segment.text.find(token, cursor)
+        if start < 0:
+            token = re.sub(r"^\W+|\W+$", "", token)
+            if not token:
+                continue
+            match = re.compile(re.escape(token), re.IGNORECASE).search(segment.text, cursor)
+            if match is None:
+                continue
+            start = match.start()
+        cursor = start + len(token)
+        spans.append((start, cursor, word))
+    return spans
+
+
+def split_translation_phrases(text: str, *, clauses: bool = True) -> list[str]:
     """Keep phrases independent of the label width and preserve their punctuation."""
     phrases: list[str] = []
     start = 0
@@ -150,6 +176,8 @@ def split_translation_phrases(text: str) -> list[str]:
         if punctuation == "." and _ABBREVIATION.search(phrase.rstrip('"”’»)]')):
             continue
         if punctuation in {",", ";", ":", "—"}:
+            if not clauses:
+                continue
             # Leave short lead-ins and list items with the surrounding phrase.
             next_phrase = _PHRASE_BREAK.split(rest, maxsplit=1)[0]
             if len(phrase.split()) < 4 or len(next_phrase.split()) < 4:
