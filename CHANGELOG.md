@@ -4,6 +4,11 @@ Todas as mudanças relevantes do PodFlow são registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [0.13.1] - 2026-12-25
+
+- **Estudos → Inglês**: cada anotação e flashcard separa o original da tradução, com o podcast e os controles em outra linha. Clique no horário para ouvir o áudio ou expanda a anotação para ler o texto completo, o vocabulário e as dicas.
+- A mudança de apresentação preserva o caderno, os cartões, o histórico de respostas e as datas de revisão. Uma busca pendente não tenta mais acessar o banco depois de fechar a tela.
+
 ## [0.13.0] - 2026-12-25
 
 - **Estudar frase** reúne o áudio do trecho, o original, a tradução, a explicação e a dica de uso. Quando há vocabulário, escolha as palavras, expressões ou a frase completa para os flashcards. Adicionar cartões preserva as revisões anteriores.

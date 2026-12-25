@@ -155,6 +155,48 @@ class FlashcardsUITests(unittest.TestCase):
             self.assertFalse(self.app.playback.mock_calls)
             self.assertFalse(self.app.transcription.mock_calls)
 
+    def test_long_notebook_entries_expand_without_editing_or_regrading(self):
+        from gi.repository import Adw, Pango
+        from src.ui.views.english_view import EnglishView
+
+        self.app.ai.connect = Mock()
+        text = "Where did you meet your friends? " * 15
+        translation = "Onde você encontrou seus amigos? " * 15
+        self.db.save_study_note(StudyNote(
+            "long", "ep", text, 530, 538, translation,
+            "An example.\n\n• meet — encontrar (no passado: met)\n\nDica: Use did.", True))
+        deck = self.dialog.deck
+        self.assertTrue(deck.rate(deck.next_card(), 3))
+        before = deck.summary()
+        window = Adw.Window(default_width=380, default_height=720)
+        self.addCleanup(window.destroy)
+        with patch("src.ui.views.base.get_app", return_value=self.app):
+            view = EnglishView(self.dialog)
+            view.set_compact(True)
+            window.set_content(view)
+            window.present()
+            self.assertTrue(run_until(lambda: view.results.get_row_at_index(0) is not None))
+            row = view.results.get_row_at_index(0)
+            self.assertTrue(run_until(lambda: row.get_width() > 0))
+            self.assertLessEqual(row.get_width(), 380)
+            self.assertEqual(row.original.get_lines(), 3)
+            row.activate()
+            self.assertTrue(row.get_expanded())
+            self.assertEqual(row.original.get_ellipsize(), Pango.EllipsizeMode.NONE)
+            self.assertEqual(row.get_title(), text)
+            self.assertEqual(row.translation.get_text(), translation)
+            self.assertEqual(row.head.get_first_child().get_child().get_label(), "8:50")
+            view.rebuild()
+            row = view.results.get_row_at_index(0)
+            self.assertTrue(row.get_expanded())
+            row.activate()
+            self.assertFalse(row.get_expanded())
+            view.tabs.set_active_name("cards")
+            self.assertEqual(view.results.get_row_at_index(0).get_title(), "meet")
+            self.assertEqual(deck.summary(), before)
+            self.assertEqual(self.db.get_study_note("long").text, text)
+            self.assertFalse(self.app.playback.mock_calls)
+
     def test_matching_limit_and_errors_are_visible_on_routine_tab(self):
         from gi.repository import Adw, Gtk
         from src.ui.views.english_view import EnglishView

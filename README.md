@@ -72,7 +72,7 @@ O site mostra como [configurar IA e transcrição](https://euvinicios.github.io/
 [sincronizar seus podcasts](https://euvinicios.github.io/PodFlow/#guia-sync) e
 [adicionar um podcast pelo feed RSS](https://euvinicios.github.io/PodFlow/#guia-rss).
 
-### Estudar frase · 0.13.0
+### Estudar frase · 0.13.1
 
 Na transcrição, clique no dicionário ao lado da frase. Use o botão com o horário para
 ouvir o trecho. Veja a tradução, a explicação em contexto e as dicas de uso disponíveis.
@@ -104,7 +104,8 @@ Abra **Estudos → Inglês** na barra lateral para ver o painel do dia e o hist�
 7 dias. As três abas reúnem suas notas, os cartões e os ajustes de treino:
 
 - **Caderno**: encontre as expressões salvas em todos os episódios ou filtre por podcast.
-  Abra uma anotação e clique em **Ouvir a partir daqui** para tocar o episódio no instante da frase.
+  Clique no horário para ouvir o trecho. Expanda a anotação para ver a frase completa,
+  o vocabulário e as dicas. A tradução aparece logo abaixo do original.
 - **Flashcards**: busque uma expressão ou o texto do verso e filtre por podcast e estado.
   **Prática livre** embaralha os cartões filtrados sem mudar a agenda de revisão.
   Também dá para praticar uma única anotação ou um cartão específico.

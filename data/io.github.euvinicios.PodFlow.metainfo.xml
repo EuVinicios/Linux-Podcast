@@ -126,65 +126,65 @@
 
   <screenshots>
     <screenshot type="default">
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/explore-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/explore.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/explore-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/explore-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/explore.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/explore-es.png</image>
       <caption>Browse featured shows and new releases</caption>
       <caption xml:lang="pt-BR">Explore os destaques e os lançamentos</caption>
       <caption xml:lang="es">Explora los programas destacados y los estrenos</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/reading-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/reading.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/reading-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/reading-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/reading.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/reading-es.png</image>
       <caption>Follow the audio and adjust the text in Reading mode</caption>
       <caption xml:lang="pt-BR">Acompanhe o áudio e ajuste o texto no Modo leitura</caption>
       <caption xml:lang="es">Sigue el audio y ajusta el texto en Modo lectura</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/english-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/english-light.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/english-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/english-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/english-light.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/english-es.png</image>
       <caption>Study English with your podcasts and track the last 7 days</caption>
       <caption xml:lang="pt-BR">Estude inglês com seus podcasts e acompanhe os últimos 7 dias</caption>
       <caption xml:lang="es">Estudia inglés con tus podcasts y consulta los últimos 7 días</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/flashcards-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/flashcards-light.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/flashcards-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/flashcards-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/flashcards-light.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/flashcards-es.png</image>
       <caption>Review expressions in context with daily flashcards</caption>
       <caption xml:lang="pt-BR">Revise expressões no contexto do episódio com flashcards</caption>
       <caption xml:lang="es">Repasa expresiones en el contexto del episodio con tarjetas</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/queue-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/queue.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/queue-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/queue-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/queue.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/queue-es.png</image>
       <caption>Continue listening with the Up Next queue</caption>
       <caption xml:lang="pt-BR">Continue ouvindo com a fila A Seguir</caption>
       <caption xml:lang="es">Sigue escuchando con la cola A continuación</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/sync-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/sync.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/sync-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/sync-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/sync.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/sync-es.png</image>
       <caption>Sync shows and playback progress</caption>
       <caption xml:lang="pt-BR">Sincronize programas e progresso de reprodução</caption>
       <caption xml:lang="es">Sincroniza tus programas y el progreso</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/language-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/language.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/language-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/language-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/language.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/language-es.png</image>
       <caption>Choose your interface language in Preferences</caption>
       <caption xml:lang="pt-BR">Escolha o idioma da interface nas Preferências</caption>
       <caption xml:lang="es">Elige el idioma de la interfaz en Preferencias</caption>
     </screenshot>
     <screenshot>
-      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/add-feed-en.png</image>
-      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/add-feed.png</image>
-      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.12.0/data/screenshots/add-feed-es.png</image>
+      <image type="source">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/add-feed-en.png</image>
+      <image type="source" xml:lang="pt_BR">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/add-feed.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/EuVinicios/PodFlow/v0.13.1/data/screenshots/add-feed-es.png</image>
       <caption>Add a podcast from its RSS feed</caption>
       <caption xml:lang="pt-BR">Adicione um podcast pelo feed RSS</caption>
       <caption xml:lang="es">Añade un podcast desde su feed RSS</caption>
@@ -192,6 +192,13 @@
   </screenshots>
 
   <releases>
+    <release version="0.13.1" date="2026-12-25">
+      <description>
+        <p>The English notebook and flashcards now separate the original sentence from its translation. Click a timestamp to hear the audio or expand an entry to read vocabulary and tips. Your notes and review history are preserved.</p>
+        <p xml:lang="pt-BR">O caderno e os flashcards de Inglês separam a frase original da tradução. Clique no horário para ouvir o áudio ou expanda a anotação para ver o vocabulário e as dicas. As notas e o histórico de revisões são preservados.</p>
+        <p xml:lang="es">El cuaderno y las tarjetas de Inglés separan la frase original de la traducción. Pulsa la marca de tiempo para escuchar el audio o abre la nota para ver el vocabulario y los consejos. Se conservan las notas y el historial de repasos.</p>
+      </description>
+    </release>
     <release version="0.13.0" date="2026-12-25">
       <description>
         <p>Live transcripts keep sentences together across audio chunks and follow pauses more accurately. Open the dictionary to replay a sentence, read the explanation and choose which expressions or full sentences to save as flashcards.</p>

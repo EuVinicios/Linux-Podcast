@@ -6,8 +6,9 @@ import random
 import time
 from datetime import date, datetime, timedelta
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
+from ...core.review import study_details
 from ...core.study_library import StudyLibrary, anki_tsv
 from ...i18n import _, ngettext
 from ...utils import tasks
@@ -32,6 +33,45 @@ def _due_time(stamp):
                                        time=datetime.fromtimestamp(stamp).strftime("%H:%M"))
 
 
+class _StudyRow(Gtk.ListBoxRow):
+    """Keep source, sentence pair and actions aligned independently of text length."""
+
+    def __init__(self, front, back):
+        super().__init__(selectable=False, css_classes=["english-entry"])
+        box = _column(0)
+        self.set_child(box)
+        self.head = Gtk.Box(spacing=8, css_classes=["english-source"])
+        box.append(self.head)
+        self.arrow = Gtk.Image(icon_name="pan-down-symbolic", css_classes=["dim-label"])
+        body = _column(5, css_classes=["english-pair"])
+        box.append(body)
+        self.original = label(front, ("english-original",), wrap=True, max_width_chars=16)
+        self.translation = label(back, ("english-translation",), wrap=True, max_width_chars=16)
+        self.translation.set_visible(bool(back))
+        body.append(self.original)
+        body.append(self.translation)
+        self.extra = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
+                                  transition_duration=160)
+        box.append(self.extra)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [front])
+        self.set_expanded(False)
+
+    def get_title(self):
+        return self.original.get_text()
+
+    def get_expanded(self):
+        return self.extra.get_reveal_child()
+
+    def set_expanded(self, expanded):
+        self.extra.set_reveal_child(expanded)
+        self.update_state([Gtk.AccessibleState.EXPANDED], [expanded])
+        self.arrow.set_from_icon_name("pan-up-symbolic" if expanded else "pan-down-symbolic")
+        for line in (self.original, self.translation):
+            line.set_lines(-1 if expanded else 3)
+            line.set_ellipsize(Pango.EllipsizeMode.NONE if expanded else Pango.EllipsizeMode.END)
+            line.set_selectable(expanded)
+
+
 class EnglishView(ViewPage):
     __gtype_name__ = "PodFlowEnglishView"
 
@@ -42,6 +82,7 @@ class EnglishView(ViewPage):
         self._timer = 0
         self._loaded = 0
         self._podcasts = []
+        self._last_filters = None
         self._filters_updating = False
         self._status = ("", "due", "new", "scheduled", "difficult")
         self.content = page_box(20)
@@ -86,7 +127,10 @@ class EnglishView(ViewPage):
         self.export.connect("clicked", lambda *_: self._export())
         self.actions.append(self.export)
         self.browser.append(self.actions)
-        self.results = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
+        self.results = Gtk.ListBox(css_classes=["english-results"],
+                                   selection_mode=Gtk.SelectionMode.NONE)
+        self.results.connect("row-activated",
+                             lambda _box, row: row.set_expanded(not row.get_expanded()))
         self.browser.append(self.results)
         self.empty = status_page("system-search-symbolic", _("Nada encontrado"), _("Tente outros termos."))
         self.browser.append(self.empty)
@@ -257,7 +301,9 @@ class EnglishView(ViewPage):
         self._list()
 
     def _filter(self):
-        if not self._filters_updating and self.browser.get_visible():
+        # A delayed search can arrive after navigating away or closing the window.
+        if (self.get_mapped() and not self._filters_updating and self.browser.get_visible()
+                and self._filters() != self._last_filters):
             self._list()
 
     def _podcast_id(self):
@@ -271,10 +317,13 @@ class EnglishView(ViewPage):
 
     def _list(self, append=False):
         cards = self.tabs.get_active_name() == "cards"
+        expanded = set()
         if not append:
+            expanded = {row.key for row in self.results if row.get_expanded()}
             self.results.remove_all()
             self._loaded = 0
-        page = self.library.browse(cards=cards, offset=self._loaded, **self._filters())
+        self._last_filters = self._filters()
+        page = self.library.browse(cards=cards, offset=self._loaded, **self._last_filters)
         count = page.total
         self.count.set_text((ngettext("1 cartão", "{n} cartões", count) if cards else
                              ngettext("1 anotação", "{n} anotações", count)).format(n=count))
@@ -283,7 +332,11 @@ class EnglishView(ViewPage):
         self.practice.set_sensitive(bool(count) and not self.dialog.routine.busy)
         self.export.set_sensitive(bool(count))
         for entry in page.items:
-            self.results.append(self._row(entry))
+            row = self._row(entry)
+            row.key = (entry.note.id, entry.card.id if entry.card else None)
+            if row.key in expanded:
+                row.set_expanded(True)
+            self.results.append(row)
         self._loaded += len(page.items)
         self.more.set_visible(self._loaded < count)
 
@@ -291,38 +344,67 @@ class EnglishView(ViewPage):
         card, note = entry.card, entry.note
         front = card.front if card else note.text
         back = card.back if card else note.translation
-        row = Adw.ExpanderRow(title=front, subtitle=back, use_markup=False,
-                              title_lines=2, subtitle_lines=2)
-        if not self.compact:
-            avatar = Adw.Avatar(size=42, text=entry.podcast_title, show_initials=True,
-                                tooltip_text=entry.podcast_title)
-            row.add_prefix(avatar)
-            if card:
-                meta = _("Novo cartão") if not card.reps else (
-                    _("A revisar") if entry.due <= time.time() else _due_time(entry.due))
-            else:
-                meta = entry.podcast_title
-            status = label(meta, ("caption", "dim-label"), ellipsize=True, max_width_chars=20)
-            status.set_tooltip_text(meta)
-            row.add_suffix(status)
+        row = _StudyRow(front, back)
+        time_button = Gtk.Button(child=Adw.ButtonContent(icon_name="media-playback-start-symbolic",
+                                                       label=format_clock(note.start)),
+                                 css_classes=["english-time", "numeric"],
+                                 tooltip_text=_("Ouvir a partir daqui"), valign=Gtk.Align.CENTER)
+        time_button.connect("clicked", lambda *_: self._listen(note))
+        row.head.append(time_button)
+        source = f"{entry.podcast_title}  ·  {entry.episode_title}"
+        show = label(entry.podcast_title, ("caption-heading", "english-show"), ellipsize=True,
+                     max_width_chars=32)
+        show.set_tooltip_text(source)
+        row.head.append(show)
+        if self.compact:
+            show.set_hexpand(True)
+        else:
+            episode = label("·  " + entry.episode_title, ("caption", "dim-label"), ellipsize=True,
+                            max_width_chars=10)
+            episode.set_hexpand(True)
+            episode.set_tooltip_text(source)
+            row.head.append(episode)
         if card:
-            row.add_suffix(self.dialog.voice_button(front))
+            status = _("Novo cartão") if not card.reps else (
+                _("A revisar") if entry.due <= time.time() else _due_time(entry.due))
+            if not self.compact:
+                row.head.append(label(status, ("caption-heading", "english-state")))
+            row.head.append(self.dialog.voice_button(front))
         if entry.card_count:
             practice = _button("podflow-cards-symbolic", _("Prática livre"), lambda: self._practice(entry))
             practice.add_css_class("accent")
             practice.set_sensitive(not self.dialog.routine.busy)
-            row.add_suffix(practice)
+            row.head.append(practice)
+        row.head.append(row.arrow)
+
         detail = _column(10, css_classes=["english-detail"])
-        source = f"{entry.podcast_title}  ·  {entry.episode_title}  ·  {format_clock(note.start)}"
-        detail.append(label(source, ("caption-heading", "accent"), wrap=True, selectable=True))
+        detail.append(Gtk.Separator())
+        detail.append(label(source, ("caption-heading", "accent"), wrap=True, selectable=True,
+                            max_width_chars=16))
         if card and self.compact:
-            detail.append(label(_("Novo cartão") if not entry.due else _due_time(entry.due), ("caption",)))
-        for text in dict.fromkeys((front, back, card.tip if card else "", note.text, note.translation, note.explanation)):
-            if text:
-                detail.append(label(text, wrap=True, selectable=True))
+            detail.append(label(status, ("caption",)))
+        summary, vocabulary, tip = study_details(note.explanation)
+        seen = {front, back, ""}
+        for text in (note.text, note.translation, card.tip if card else "", summary):
+            if text not in seen:
+                detail.append(label(text, wrap=True, selectable=True, max_width_chars=16))
+                seen.add(text)
+        for term, meaning, usage in vocabulary:
+            if card and (term, meaning, usage) == (card.front, card.back, card.tip):
+                continue
+            item = _column(3, css_classes=["english-term"])
+            item.append(label(term, ("heading",), wrap=True, selectable=True, max_width_chars=16))
+            item.append(label(meaning, wrap=True, selectable=True, max_width_chars=16))
+            if usage:
+                item.append(label(usage, ("caption",), wrap=True, selectable=True, max_width_chars=16))
+            detail.append(item)
+        if tip:
+            detail.append(label(_("Dica: {tip}").format(tip=tip), ("study-hint",), wrap=True,
+                                selectable=True, max_width_chars=16))
         tools = Gtk.Box(spacing=4)
         listen = Gtk.Button(child=Adw.ButtonContent(icon_name="media-playback-start-symbolic",
-                                                    label=_("Ouvir a partir daqui")),
+                                                    label=_("Ouvir a partir daqui"), can_shrink=True),
+                            tooltip_text=_("Ouvir a partir daqui"),
                             css_classes=["review-link", "pill", "transcript-action-pill"])
         listen.connect("clicked", lambda *_: self._listen(note))
         tools.append(listen)
@@ -331,8 +413,7 @@ class EnglishView(ViewPage):
         if not card:
             tools.append(_button("user-trash-symbolic", _("Remover do caderno"), lambda: self._remove(note)))
         detail.append(tools)
-        child = Gtk.ListBoxRow(child=detail, activatable=False, selectable=False)
-        row.add_row(child)
+        row.extra.set_child(detail)
         return row
 
     def _listen(self, note):

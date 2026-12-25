@@ -9,7 +9,7 @@ from gi.repository import GLib
 
 APP_ID = "io.github.euvinicios.PodFlow"
 APP_NAME = "PodFlow"
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 DEVELOPER = "EuVinicios"
 WEBSITE = "https://euvinicios.github.io/PodFlow/"
 REPOSITORY = "https://github.com/EuVinicios/PodFlow"
